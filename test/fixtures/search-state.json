@@ -1,0 +1,453 @@
+{
+  "feeds": [
+    {
+      "id": "000000000000000000000001",
+      "modelType": "note",
+      "noteCard": {
+        "user": {
+          "userId": "000000000000000000000002",
+          "nickname": "测试用户",
+          "xsecToken": "test-token",
+          "nickName": "测试用户"
+        },
+        "interactInfo": {
+          "collected": false,
+          "collectedCount": "4",
+          "commentCount": "3",
+          "sharedCount": "0",
+          "liked": false,
+          "likedCount": "11"
+        },
+        "cornerTagInfo": [
+          {
+            "type": "publish_time",
+            "text": "25分钟前"
+          }
+        ],
+        "type": "normal",
+        "displayTitle": "测试帖子标题"
+      },
+      "xsecToken": "test-token",
+      "index": 0,
+      "exposed": true,
+      "trackId": "000000000000000000000001"
+    },
+    {
+      "noteCard": {
+        "cornerTagInfo": [
+          {
+            "type": "publish_time",
+            "text": "昨天 19:54"
+          }
+        ],
+        "type": "normal",
+        "displayTitle": "测试帖子标题",
+        "user": {
+          "nickName": "测试用户",
+          "userId": "000000000000000000000003",
+          "nickname": "测试用户",
+          "xsecToken": "test-token"
+        },
+        "interactInfo": {
+          "likedCount": "0",
+          "collected": false,
+          "collectedCount": "0",
+          "commentCount": "0",
+          "sharedCount": "0",
+          "liked": false
+        }
+      },
+      "xsecToken": "test-token",
+      "id": "000000000000000000000004",
+      "modelType": "note",
+      "index": 1,
+      "exposed": true,
+      "trackId": "000000000000000000000004"
+    },
+    {
+      "modelType": "note",
+      "noteCard": {
+        "type": "normal",
+        "displayTitle": "测试帖子标题",
+        "interactInfo": {
+          "liked": false,
+          "likedCount": "8",
+          "collected": false,
+          "collectedCount": "3",
+          "commentCount": "0",
+          "sharedCount": "0"
+        },
+        "user": {
+          "nickName": "测试用户",
+          "userId": "000000000000000000000005",
+          "nickname": "测试用户",
+          "xsecToken": "test-token"
+        },
+        "cornerTagInfo": [
+          {
+            "type": "publish_time",
+            "text": "昨天 13:55"
+          }
+        ],
+        "recommend": {
+          "iconDark": "https://fe-platform.xhscdn.com/platform/104101l031lv2ouvmlm06fmhbrg276000000000cgm2mg0",
+          "type": "doc",
+          "docId": "7711245471219449756",
+          "desc": "测试简介：会 CAD，做室内设计。",
+          "icon": "https://fe-platform.xhscdn.com/platform/104101l031lv2ouvmlm06fmhbrg276000000000cgm2mg0"
+        }
+      },
+      "xsecToken": "test-token",
+      "id": "000000000000000000000006",
+      "index": 2,
+      "exposed": true,
+      "trackId": "000000000000000000000006"
+    },
+    {
+      "id": "000000000000000000000007",
+      "modelType": "note",
+      "noteCard": {
+        "type": "normal",
+        "displayTitle": "测试帖子标题",
+        "user": {
+          "xsecToken": "test-token",
+          "nickName": "测试用户",
+          "userId": "000000000000000000000008",
+          "nickname": "测试用户"
+        },
+        "interactInfo": {
+          "liked": false,
+          "likedCount": "1",
+          "collected": false,
+          "collectedCount": "2",
+          "commentCount": "0",
+          "sharedCount": "2"
+        },
+        "cornerTagInfo": [
+          {
+            "type": "publish_time",
+            "text": "昨天 12:44"
+          }
+        ]
+      },
+      "xsecToken": "test-token",
+      "index": 3,
+      "exposed": true,
+      "trackId": "000000000000000000000007"
+    },
+    {
+      "id": "000000000000000000000009",
+      "modelType": "note",
+      "noteCard": {
+        "interactInfo": {
+          "liked": false,
+          "likedCount": "14",
+          "collected": false,
+          "collectedCount": "8",
+          "commentCount": "1",
+          "sharedCount": "3"
+        },
+        "cornerTagInfo": [
+          {
+            "type": "publish_time",
+            "text": "1天前"
+          }
+        ],
+        "type": "normal",
+        "displayTitle": "测试帖子标题",
+        "user": {
+          "nickname": "测试用户",
+          "xsecToken": "test-token",
+          "nickName": "测试用户",
+          "userId": "00000000000000000000000a"
+        }
+      },
+      "xsecToken": "test-token",
+      "index": 4,
+      "exposed": true,
+      "trackId": "000000000000000000000009"
+    },
+    {
+      "noteCard": {
+        "cornerTagInfo": [
+          {
+            "type": "publish_time",
+            "text": "1天前"
+          }
+        ],
+        "type": "normal",
+        "displayTitle": "测试帖子标题",
+        "user": {
+          "nickName": "测试用户",
+          "userId": "00000000000000000000000b",
+          "nickname": "测试用户",
+          "xsecToken": "test-token"
+        },
+        "interactInfo": {
+          "liked": false,
+          "likedCount": "2",
+          "collected": false,
+          "collectedCount": "2",
+          "commentCount": "5",
+          "sharedCount": "2"
+        }
+      },
+      "xsecToken": "test-token",
+      "id": "00000000000000000000000c",
+      "modelType": "note",
+      "index": 5,
+      "exposed": false,
+      "trackId": "00000000000000000000000c"
+    },
+    {
+      "xsecToken": "test-token",
+      "id": "badb6e35-10e7-472d-8ca5-2ef34753bc4e#1795574302317",
+      "modelType": "hot_query",
+      "hotQuery": {
+        "source": 2,
+        "wordRequestId": "badb6e35-10e7-472d-8ca5-2ef34753bc4e#1795574302317",
+        "queries": [
+          {
+            "id": "室内设计求职优秀作品集",
+            "name": "室内设计求职优秀作品集",
+            "searchWord": "室内设计求职优秀作品集"
+          },
+          {
+            "id": "室内设计个人简历作品集",
+            "name": "室内设计个人简历作品集",
+            "searchWord": "室内设计个人简历作品集"
+          },
+          {
+            "id": "室内设计个人作品集",
+            "name": "室内设计个人作品集",
+            "searchWord": "室内设计个人作品集"
+          },
+          {
+            "id": "设计类应聘作品集",
+            "name": "设计类应聘作品集",
+            "searchWord": "设计类应聘作品集"
+          }
+        ],
+        "title": "测试帖子标题"
+      },
+      "index": 6,
+      "exposed": true,
+      "trackId": "badb6e35-10e7-472d-8ca5-2ef34753bc4e#1795574302317"
+    },
+    {
+      "id": "00000000000000000000000d",
+      "modelType": "note",
+      "noteCard": {
+        "type": "normal",
+        "displayTitle": "测试帖子标题",
+        "user": {
+          "xsecToken": "test-token",
+          "nickName": "测试用户",
+          "userId": "00000000000000000000000e",
+          "nickname": "测试用户"
+        },
+        "interactInfo": {
+          "liked": false,
+          "likedCount": "1",
+          "collected": false,
+          "collectedCount": "0",
+          "commentCount": "0",
+          "sharedCount": "1"
+        },
+        "cornerTagInfo": [
+          {
+            "type": "publish_time",
+            "text": "1天前"
+          }
+        ]
+      },
+      "xsecToken": "test-token",
+      "index": 7,
+      "exposed": false,
+      "trackId": "00000000000000000000000d"
+    },
+    {
+      "modelType": "note",
+      "noteCard": {
+        "cornerTagInfo": [
+          {
+            "type": "publish_time",
+            "text": "1天前"
+          }
+        ],
+        "type": "normal",
+        "displayTitle": "测试帖子标题",
+        "user": {
+          "userId": "000000000000000000000008",
+          "nickname": "测试用户",
+          "xsecToken": "test-token",
+          "nickName": "测试用户"
+        },
+        "interactInfo": {
+          "collected": false,
+          "collectedCount": "0",
+          "commentCount": "0",
+          "sharedCount": "0",
+          "liked": false,
+          "likedCount": "1"
+        }
+      },
+      "xsecToken": "test-token",
+      "id": "00000000000000000000000f",
+      "index": 8,
+      "exposed": false,
+      "trackId": "00000000000000000000000f"
+    },
+    {
+      "xsecToken": "test-token",
+      "id": "000000000000000000000010",
+      "modelType": "note",
+      "noteCard": {
+        "type": "normal",
+        "displayTitle": "测试帖子标题",
+        "user": {
+          "userId": "000000000000000000000011",
+          "nickname": "测试用户",
+          "xsecToken": "test-token",
+          "nickName": "测试用户"
+        },
+        "interactInfo": {
+          "collectedCount": "0",
+          "commentCount": "0",
+          "sharedCount": "0",
+          "liked": false,
+          "likedCount": "0",
+          "collected": false
+        },
+        "cornerTagInfo": [
+          {
+            "type": "publish_time",
+            "text": "2天前"
+          }
+        ]
+      },
+      "index": 9,
+      "exposed": false,
+      "trackId": "000000000000000000000010"
+    },
+    {
+      "id": "000000000000000000000012",
+      "modelType": "note",
+      "noteCard": {
+        "cornerTagInfo": [
+          {
+            "type": "publish_time",
+            "text": "3天前"
+          }
+        ],
+        "type": "normal",
+        "displayTitle": "测试帖子标题",
+        "user": {
+          "nickname": "测试用户",
+          "xsecToken": "test-token",
+          "nickName": "测试用户",
+          "userId": "000000000000000000000008"
+        },
+        "interactInfo": {
+          "liked": false,
+          "likedCount": "2",
+          "collected": false,
+          "collectedCount": "2",
+          "commentCount": "0",
+          "sharedCount": "0"
+        }
+      },
+      "xsecToken": "test-token",
+      "index": 10,
+      "exposed": false,
+      "trackId": "000000000000000000000012"
+    },
+    {
+      "id": "000000000000000000000013",
+      "modelType": "note",
+      "noteCard": {
+        "cornerTagInfo": [
+          {
+            "type": "publish_time",
+            "text": "3天前"
+          }
+        ],
+        "type": "normal",
+        "displayTitle": "测试帖子标题",
+        "user": {
+          "nickName": "测试用户",
+          "userId": "000000000000000000000014",
+          "nickname": "测试用户",
+          "xsecToken": "test-token"
+        },
+        "interactInfo": {
+          "liked": false,
+          "likedCount": "38",
+          "collected": false,
+          "collectedCount": "18",
+          "commentCount": "1",
+          "sharedCount": "16"
+        }
+      },
+      "xsecToken": "test-token",
+      "index": 11,
+      "exposed": false,
+      "trackId": "000000000000000000000013"
+    }
+  ],
+  "searchContext": {
+    "keyword": "测试关键词",
+    "page": 2,
+    "pageSize": 20,
+    "searchId": "test-search-id",
+    "sort": "general",
+    "noteType": 0,
+    "extFlags": [],
+    "filters": [
+      {
+        "tags": [
+          "time_descending"
+        ],
+        "type": "sort_type"
+      },
+      {
+        "tags": [
+          "不限"
+        ],
+        "type": "filter_note_type"
+      },
+      {
+        "tags": [
+          "不限"
+        ],
+        "type": "filter_note_time"
+      },
+      {
+        "tags": [
+          "不限"
+        ],
+        "type": "filter_note_range"
+      },
+      {
+        "tags": [
+          "不限"
+        ],
+        "type": "filter_pos_distance"
+      }
+    ],
+    "geo": "",
+    "imageFormats": [
+      "jpg",
+      "webp",
+      "avif"
+    ]
+  },
+  "activeFilters": [
+    1,
+    0,
+    0,
+    0,
+    0
+  ],
+  "hasMore": true
+}

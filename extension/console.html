@@ -1,0 +1,491 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <title>控制台 · 小红助手</title>
+  <link rel="stylesheet" href="ui.css">
+  <style>
+    body { background: var(--bg); }
+    .topbar .me { font-size: 12px; }
+    main.page { padding-top: 12px; padding-bottom: 48px; }
+
+    
+    #statusCard { padding: 12px 16px; }
+    #statusCard > * + * { margin-top: 8px; }
+    .statusline { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .statusline .state { flex: 1 1 360px; min-width: 0; align-items: flex-start; }
+    .statusline .dot { margin-top: 6px; }
+    .state-text { min-width: 0; }
+    .state-text .state-detail { font-size: 13px; }
+    .state-sep { color: var(--muted); margin: 0 6px; }
+    #mainErr { margin-top: 6px; }
+    
+    .metaline { display: flex; align-items: center; justify-content: space-between; gap: 6px 20px; flex-wrap: wrap; }
+    .metaline #summary { margin-top: 0; min-width: 0; }
+    .today { display: flex; align-items: baseline; gap: 4px 14px; flex-wrap: wrap; padding: 3px 14px; border-radius: 999px; background: var(--bg); color: var(--text-2); font-size: 12px; }
+    .today-label { font-weight: 600; }
+    .tstat { white-space: nowrap; cursor: default; }
+    .tstat b { margin-left: 4px; font-size: 15px; font-weight: 700; color: var(--text); font-variant-numeric: tabular-nums; }
+    .tstat b small { font-size: 12px; font-weight: 400; color: var(--muted); }
+    
+    #banners > * + * { margin-top: 6px; }
+    #banners .banner { padding: 4px 6px 4px 12px; min-height: 36px; }
+    #banners .banner button { padding: 3px 12px; font-size: 12px; }
+
+    .tabs { margin: 14px 0 10px; }
+
+    
+    .chips .chip.on:hover:not(:disabled) { background: var(--text); border-color: var(--text); }
+    
+    .chip.new:not(.on) { border-color: #c5d3f7; color: var(--info); background: var(--info-soft); }
+    .chip.new:not(.on) .c { color: var(--info); font-weight: 600; }
+
+    
+    .toolbar { margin: 10px 0; }
+    .toolbar input[type=search] { width: 300px; }
+    .toolbar .saved { font-size: 12px; }
+    #localErr { margin: 0 0 10px; }
+    .split { display: grid; grid-template-columns: minmax(0, 1fr) 440px; gap: 14px; align-items: start; }
+    .listwrap { padding: 0; overflow: auto; max-height: calc(100vh - 140px); min-height: 320px; }
+    td.who { min-width: 110px; max-width: 200px; word-break: break-all; }
+    td.who .hint { margin-top: 0; }
+    td.score { font-weight: 700; text-align: right; font-variant-numeric: tabular-nums; }
+    td.ai { min-width: 220px; }
+    td.ai .why { color: var(--danger); font-size: 12px; }
+    .clip { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+    td.ai .said { color: var(--text-2); font-size: 12px; }
+    
+    td.ai .newmsg { color: var(--info); word-break: break-all; }
+    td.ai .newmsg b { font-weight: 700; }
+    td.ai .newmsg .when { font-size: 12px; opacity: .8; margin-left: 2px; }
+
+    .detail { position: sticky; top: 62px; max-height: calc(100vh - 76px); overflow: auto; }
+    .detail > * + * { margin-top: 10px; }
+    .detail h3 { margin-top: 18px; }
+    td.ai .mine { color: var(--ok); font-size: 12px; margin-right: 6px; }
+    a.btn { display: inline-block; text-align: center; white-space: nowrap; padding: 6px 14px; border-radius: 8px; border: 1px solid var(--line); background: #fff; color: var(--text); }
+    a.btn:hover { text-decoration: none; background: #f6f7f9; }
+    a.btn.primary { background: var(--brand); border-color: var(--brand); color: #fff; font-weight: 600; }
+    a.btn.primary:hover { background: var(--brand-dark); border-color: var(--brand-dark); }
+
+    
+    .dtitle { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    .dtitle h2 { word-break: break-all; }
+    .dhead .links { margin-top: 4px; font-size: 12px; }
+    .links .sep { color: var(--muted); margin: 0 6px; }
+
+    
+    .handoff { flex-direction: column; align-items: stretch; gap: 10px; padding: 12px 14px; }
+    .handoff .txt > * + * { margin-top: 4px; }
+    .handoff .hint { color: inherit; opacity: .8; }
+    .handoff > .hint { margin-top: 0; }
+    .handoff .hkv { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 2px 10px; margin: 6px 0 0; }
+    .handoff .hkv dt { opacity: .7; white-space: nowrap; }
+    .handoff .hkv dd { margin: 0; }
+    .handoff .acts { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+    .handoff .acts .look { font-size: 13px; }
+
+    
+    .detail .dtabs { display: flex; gap: 2px; border-bottom: 1px solid var(--line); margin-top: 16px; }
+    .dtabs button { border: 0; border-radius: 0; background: none; padding: 7px 12px; color: var(--text-2); border-bottom: 2px solid transparent; margin-bottom: -1px; }
+    .dtabs button:hover:not(:disabled) { background: none; color: var(--text); }
+    .dtabs button.on { color: var(--text); font-weight: 600; border-bottom-color: var(--brand); }
+    .dtabs .c { margin-left: 5px; padding: 0 6px; border-radius: 999px; font-size: 11px; font-weight: 600; }
+    .dtabs .c.new { background: var(--info-soft); color: var(--info); }
+    .detail .dpane { margin-top: 12px; }
+    .dpane > * + * { margin-top: 10px; }
+    .dpane .lbl { color: var(--muted); font-size: 12px; margin-bottom: 2px; }
+
+    
+    .chatbox { background: var(--bg); border-radius: 10px; padding: 8px 10px 12px; }
+    .chatbox.empty { text-align: center; padding: 28px 10px; }
+    .chatlegend { display: flex; justify-content: space-between; gap: 10px; font-size: 11px; color: var(--muted); padding-bottom: 6px; margin-bottom: 8px; border-bottom: 1px dashed var(--line); }
+    .chatbox .chat { gap: 8px; }
+    .chatbox .bubble.in { background: #fff; border: 1px solid var(--line); }
+    .chatbox .bubble.out { border: 1px solid #ffd3da; }
+    
+    .chatbox .bubble.pending { background: #fff; border: 1px dashed #9fb3ee; }
+
+    .verdict { font-size: 15px; }
+    .verdict.yes b { color: var(--ok); }
+    .verdict.maybe b { color: var(--warn); }
+    .verdict.no b { color: var(--text-2); }
+    .detail details { border-top: 1px solid var(--line-2); padding-top: 8px; }
+    .detail summary { cursor: pointer; color: var(--text-2); }
+    .detail details > :not(summary) { margin-top: 6px; }
+
+    
+    .detail .dfoot { margin-top: 18px; padding-top: 2px; border-top: 1px solid var(--line); }
+    .dfoot h3 { margin-top: 10px; }
+    .actions .hint { margin-top: 6px; }
+
+    
+    
+    .synctext { font-size: 12px; }
+    .synctext.err { color: var(--danger); }
+    td.last { min-width: 220px; }
+    td.last .badges { margin-top: 2px; display: flex; gap: 4px; flex-wrap: wrap; }
+    td.last .newmsg { color: var(--info); word-break: break-all; }
+    td.last .newmsg b { font-weight: 700; }
+    
+    .bubble .chatimg { display: block; max-width: 160px; max-height: 160px; border-radius: 8px; border: 1px solid var(--line); background: #fff; }
+    .bubble a.imglink { display: inline-block; }
+    
+    
+    #statusCard { padding: 8px 14px; }
+    .statusrow { display: flex; align-items: center; gap: 10px; }
+    .statusrow .state { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; gap: 8px; }
+    .statusrow .state .dot { margin-top: 0; flex: none; }
+    .statusrow .state-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .statusrow > button, .statusrow .today, .statusrow .pills { flex: none; }
+    
+    .pills { display: flex; gap: 8px; align-items: center; }
+    .statusrow button.stat-pill { display: inline-flex; align-items: baseline; border: 0; border-radius: 999px; background: var(--bg); color: var(--text-2); font-size: 12px; padding: 3px 13px; }
+    .statusrow button.stat-pill:hover { background: #eceef2; color: var(--text); }
+    .stat-pill .sdot { align-self: center; width: 7px; height: 7px; border-radius: 50%; margin-right: 6px; }
+    .stat-pill b { margin-left: 4px; font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums; }
+    .stat-pill.danger .sdot { background: var(--brand); }
+    .stat-pill.danger b { color: var(--brand); }
+    .stat-pill.info .sdot { background: var(--info); }
+    .stat-pill.info b { color: var(--info); }
+    .wx-sub a { color: var(--text-2); }
+    .wx-sub a:hover { color: var(--brand); }
+    
+    .tabbar { display: flex; align-items: flex-end; gap: 16px; border-bottom: 1px solid var(--line); margin: 10px 0 10px; }
+    .tabbar .tabs { border-bottom: 0; margin: 0; flex: none; }
+    .tabbar .chips { margin-left: auto; padding-bottom: 6px; justify-content: flex-end; }
+    .tabbar .chip { padding: 2px 10px; font-size: 12px; }
+    
+    .topbar .saved { font-size: 12px; }
+    
+    body.fit main.page { padding-bottom: 0; }
+    
+    body.fit-engage { height: 100vh; overflow: hidden; display: flex; flex-direction: column; }
+    body.fit-engage main.page { flex: 1; min-height: 0; width: 100%; padding-bottom: 10px; display: flex; flex-direction: column; }
+    body.fit-engage #tab-likes:not([hidden]), body.fit-engage #tab-comments:not([hidden]) { flex: 1; min-height: 0; display: flex; }
+    body.fit-engage #tab-likes > .card, body.fit-engage #tab-comments > .card { flex: 1; min-height: 0; width: 100%; display: flex; flex-direction: column; }
+    body.fit-engage #tab-likes .logwrap, body.fit-engage #tab-comments .logwrap { flex: 1; min-height: 0; max-height: none; }
+    
+    .icon-btn[data-tip] { position: relative; }
+    .icon-btn[data-tip]::after { content: attr(data-tip); position: absolute; top: calc(100% + 6px); left: 50%; transform: translateX(-50%); z-index: 30;
+      white-space: nowrap; padding: 4px 8px; border-radius: 6px; background: rgba(31, 35, 40, .92); color: #fff; font-size: 12px; line-height: 1.4; pointer-events: none; opacity: 0; visibility: hidden; }
+    .icon-btn[data-tip]:hover::after, .icon-btn[data-tip]:focus-visible::after { opacity: 1; visibility: visible; }
+    .icon-btn[data-tip].tip-right::after { left: auto; right: 0; transform: none; }   
+    
+    .wx { display: grid; grid-template-columns: 300px minmax(0, 1fr); height: 640px; min-height: 520px; background: #fff; border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
+    .wx-list { display: flex; flex-direction: column; min-height: 0; background: #f7f7f9; border-right: 1px solid var(--line); }
+    .wx-search { display: flex; gap: 6px; padding: 12px 12px 6px; }
+    .wx-search input { flex: 1; min-width: 0; }
+    .wx-search button { white-space: nowrap; }
+    .wx-sub { display: flex; justify-content: space-between; gap: 8px; padding: 0 14px 8px; font-size: 11px; color: var(--muted); }
+    .wx-sub .sub-act { padding: 1px 8px; font-size: 11px; line-height: 1.5; border-radius: 6px; color: var(--text-2); }
+    .wx-sub .sub-act:hover:not(:disabled) { border-color: #d9dce3; color: var(--text); }
+    .wx-sub .synctext { color: inherit; }
+    .wx-items { flex: 1; min-height: 0; overflow-y: auto; }
+    .wx-pad { padding: 16px 14px; }
+    .wx-item { display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 10px; padding: 10px 12px; cursor: pointer; }
+    .wx-item:hover { background: #eeeef2; }
+    .wx-item.selected { background: #e3e4e9; }
+    .wx-item:focus-visible { outline: 2px solid #ffd0d7; outline-offset: -2px; }
+    .wx-ava { position: relative; width: 40px; height: 40px; border-radius: 6px; color: #fff; font-weight: 600; font-size: 16px; display: grid; place-items: center; flex: none; user-select: none; }
+    .wx-ava .dot { position: absolute; top: -4px; right: -4px; width: 10px; height: 10px; border-radius: 50%; background: var(--brand); border: 2px solid #f7f7f9; }
+    .wx-item .l1, .wx-item .l2 { display: flex; gap: 6px; align-items: center; min-width: 0; }
+    .wx-item .l2 { margin-top: 3px; }
+    .wx-item .nm { flex: 1; min-width: 0; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .wx-item .tm { font-size: 11px; color: var(--muted); white-space: nowrap; }
+    .wx-item .pv { flex: 1; min-width: 0; font-size: 12px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .wx-item .pv.new { color: var(--info); font-weight: 500; }
+    .wx-item .tag { font-size: 11px; padding: 0 5px; line-height: 17px; flex: none; }
+
+    
+    .wx-item.noava { grid-template-columns: minmax(0, 1fr); }
+    .wx-item .score { font-size: 12px; font-weight: 600; color: var(--text-2); white-space: nowrap; flex: none; }
+    .wx-item .newdot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--brand); margin-right: 6px; vertical-align: middle; flex: none; }
+    .wx-ava.img { background: #eceef2; overflow: hidden; }
+    .wx-ava.img img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    
+    .wx-mini { border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+    .wx-mini .wx-msgs { max-height: 460px; padding: 4px 16px 14px; }
+    .wx-mini .wx-compose { padding: 8px 14px 10px; }
+    .wx-mini .wx-compose textarea { min-height: 72px; }
+    
+    #detail.wx-main { position: static; top: auto; max-height: none; height: 100%; min-height: 0; padding: 0; margin: 0; border: 0; border-radius: 0; box-shadow: none; display: flex; overflow: hidden; }
+    #detail.wx-main > * + * { margin-top: 0; }
+    .wx-empty { flex: 1; display: grid; place-items: center; color: var(--muted); background: var(--bg); }
+    .wx-chat { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+    .wx-head { display: flex; flex-direction: column; align-items: stretch; padding: 0; border-bottom: 1px solid var(--line); }
+    .wx-head-main { display: flex; align-items: center; gap: 8px; padding: 10px 18px; min-height: 56px; flex-wrap: wrap; }
+    .wx-head h2 { font-size: 16px; margin: 0; }
+    .wx-head-main .acts { margin-left: auto; display: flex; gap: 2px; }
+    
+    .icon-btn { width: 34px; height: 34px; padding: 0; display: inline-grid; place-items: center; border: 0; border-radius: 8px; background: none; color: var(--text-2); cursor: pointer; }
+    .icon-btn:hover:not(:disabled) { background: var(--bg); color: var(--text); }
+    .icon-btn.on { background: var(--brand-soft); color: var(--brand); }
+    .icon-btn.on:hover:not(:disabled) { background: var(--brand-soft); color: var(--brand); }
+    
+    .icon-btn .icon-lbl { display: none; font-size: 12px; line-height: 1; }
+    @media (min-width: 1500px) {
+      .icon-btn.labeled { width: auto; padding: 0 9px 0 7px; display: inline-flex; gap: 5px; }
+      .icon-btn.labeled .icon-lbl { display: inline; }
+    }
+    .icon-btn:disabled { cursor: default; }
+    .icon-btn.spin svg { animation: wxspin 1s linear infinite; color: var(--brand); }
+    @keyframes wxspin { to { transform: rotate(360deg); } }
+    
+    .wx-strip { --strip: var(--muted); display: flex; align-items: center; gap: 10px; padding: 0 18px 10px; font-size: 13px; color: var(--text-2); }
+    .wx-strip::before { content: ''; flex: none; width: 6px; height: 6px; border-radius: 50%; background: var(--strip); align-self: flex-start; margin-top: 7px; }
+    .wx-strip .txt { flex: 1; min-width: 0; }
+    .wx-strip .txt > div { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+    .wx-strip .txt > * + * { margin-top: 2px; }
+    .wx-strip .txt b { color: var(--strip); }
+    .wx-strip .sum { color: var(--muted); font-size: 12px; }
+    .wx-strip .acts { display: flex; gap: 8px; align-items: center; flex: none; }
+    .wx-strip .acts .btn, .wx-strip .acts button { padding: 4px 10px; font-size: 12px; }
+    .wx-strip.danger { --strip: var(--danger); }
+    .wx-strip.info { --strip: var(--info); }
+    .wx-strip.ok { --strip: var(--ok); }
+    .wx-msgs { flex: 1; min-height: 0; overflow-y: auto; background: var(--bg); padding: 6px 22px 18px; }
+    .wx-none { color: var(--muted); text-align: center; padding: 48px 0; }
+    .wx-time { text-align: center; font-size: 11px; color: var(--muted); margin: 16px 0 6px; }
+    .wx-row { display: flex; gap: 10px; align-items: flex-start; margin-top: 12px; }
+    .wx-row.out { flex-direction: row-reverse; }
+    .wx-row .wx-ava { width: 34px; height: 34px; font-size: 14px; }
+    .wx-col { display: flex; flex-direction: column; align-items: flex-start; max-width: min(68%, 560px); min-width: 0; }
+    .wx-row.out .wx-col { align-items: flex-end; }
+    .wx-bub { padding: 8px 12px; border-radius: 8px; line-height: 1.6; white-space: pre-wrap; word-break: break-word; background: #fff; border: 1px solid var(--line); }
+    .wx-row.out .wx-bub { background: #ffe6ea; border-color: #ffd3da; }
+    .wx-row.pending .wx-bub { border-style: dashed; border-color: #9fb3ee; }
+    .wx-bub .chatimg { display: block; max-width: 220px; max-height: 240px; border-radius: 6px; }
+    .wx-bub .imglink + .imglink { margin-top: 6px; }
+    .wx-meta { font-size: 11px; color: var(--muted); margin-top: 3px; }
+    .wx-compose { border-top: 1px solid var(--line); background: #fff; padding: 8px 18px 12px; }
+    .wx-compose .draftbox { border: 0; padding: 0; border-radius: 0; background: none; }
+    .wx-compose .draftbox > * + * { margin-top: 6px; }
+    .wx-tools { display: flex; align-items: center; gap: 8px; }
+    .wx-tools .wx-quota { margin-left: auto; font-size: 11px; color: var(--muted); }
+    .wx-notes { font-size: 12px; }
+    .wx-notes > * + * { margin-top: 3px; }
+    .wx-compose textarea { width: 100%; min-height: 96px; border: 0; padding: 4px 0; resize: none; outline: none; box-shadow: none; font-size: 14px; line-height: 1.6; background: none; }
+    .wx-compose textarea:focus { outline: 2px solid #ffd0d7; outline-offset: 2px; border-radius: 6px; }
+    .wx-compose textarea:disabled { color: var(--muted); }
+    .wx-send { display: flex; justify-content: flex-end; align-items: center; gap: 8px; }
+    .wx-send .hint { margin-right: auto; font-size: 11px; }
+    
+    .wx-info { width: 340px; flex: none; border-left: 1px solid var(--line); display: flex; flex-direction: column; min-height: 0; background: #fff; }
+    .wx-info-head { display: flex; align-items: center; justify-content: space-between; min-height: 56px; padding: 0 10px 0 18px; border-bottom: 1px solid var(--line); }
+    .wx-info-body { flex: 1; min-height: 0; overflow-y: auto; padding: 14px 18px 18px; }
+    .wx-info-body > * + * { margin-top: 12px; }
+    .wx-info .dfoot { margin-top: 16px; padding-top: 2px; border-top: 1px solid var(--line); }
+    .wx-info .linklist { display: flex; flex-direction: column; gap: 8px; }
+    .wx-info .takebox > * + * { margin-top: 6px; }
+    @media (max-width: 1000px) {
+      .wx { grid-template-columns: 220px minmax(0, 1fr); }
+      .wx-info { width: 260px; }
+    }
+    .draftbox { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; background: #fff; }
+    .draftbox > * + * { margin-top: 8px; }
+    .draftbox .row { gap: 8px; }
+    .draftbox textarea { min-height: 72px; }
+    .draftbox .draft-note { color: var(--warn); font-size: 12px; }
+    .draftbox .sentline { color: var(--ok); }
+
+    
+    #likeRows td.said, #commentRows td.said, #likeRows td.resp { word-break: break-word; }
+    
+    #likeRows .who, #commentRows .who { border: 0; background: none; padding: 0; color: var(--text); text-align: left; }
+    #likeRows .who:hover, #commentRows .who:hover { text-decoration: underline; }
+
+    
+    #tab-log > * + * { margin-top: 14px; }
+    #tab-log h2 { margin-bottom: 10px; }
+    #tab-log h2 .sub { font-size: 12px; font-weight: 400; margin-left: 4px; }
+    .funnel { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 8px; font-size: 14px; }
+    .funnel b { font-size: 16px; font-variant-numeric: tabular-nums; }
+    .funnel .arr { color: #c4c9d4; }
+    .loggrid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; align-items: start; }
+    .quota { display: grid; grid-template-columns: auto minmax(100px, 1fr) auto; gap: 10px 12px; align-items: center; }
+    .bar { height: 8px; background: var(--line-2); border-radius: 999px; overflow: hidden; }
+    .bar i { display: block; height: 100%; background: var(--ok); border-radius: 999px; }
+    .bar.full i { background: var(--danger); }
+    .quota .num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .quota-note { margin-top: 12px; }
+    td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; }
+    .logwrap { overflow: auto; max-height: calc(100vh - 160px); min-height: 240px; margin: 0 -18px -16px; }
+    
+    body.fit-log { height: 100vh; overflow: hidden; display: flex; flex-direction: column; }
+    body.fit-log main.page { flex: 1; min-height: 0; width: 100%; padding-bottom: 0; display: flex; flex-direction: column; }
+    body.fit-log #tab-log:not([hidden]) { flex: 1; min-height: 0; overflow-y: auto; padding-bottom: 16px; }
+    #tab-log .logwrap { max-height: none; min-height: 0; overflow: visible; }
+    .logwrap td.detailcol { color: var(--text-2); word-break: break-all; }
+
+    @media (max-width: 1200px) {
+      
+      .tabbar { flex-wrap: wrap; align-items: flex-start; row-gap: 0; }
+      .tabbar .chips { flex-basis: 100%; margin-left: 0; padding-bottom: 6px; justify-content: flex-start; }
+    }
+    @media (max-width: 1000px) {
+      .split, .loggrid { grid-template-columns: 1fr; }
+      .detail { position: static; max-height: none; }
+    }
+  </style>
+</head>
+<body>
+<header class="topbar">
+  <div class="inner">
+    <h1><img src="icons/icon32.png" alt="">小红助手</h1>
+    <nav><a href="console.html" class="on">控制台</a><a href="options.html" data-go="">设置</a></nav>
+    <span class="spacer"></span>
+    <span id="saved" class="saved muted" hidden></span>
+    <button id="openLocal" class="small" hidden>打开表格文件夹</button>
+    <a id="baseLink" target="_blank" rel="noopener" hidden>打开飞书表格 ↗</a>
+    <span id="me" class="me muted" hidden></span>
+  </div>
+</header>
+
+<main class="page">
+  
+  
+  <section id="statusCard" class="card">
+    <div class="statusrow">
+      <div class="state" id="stateBox">
+        <span id="dot" class="dot idle"></span>
+        <div class="state-text"><span id="stateTitle" class="state-title">读取中…</span><span id="stateSep" class="state-sep" hidden>·</span><span id="stateDetail" class="state-detail"></span></div>
+      </div>
+      <div id="pills" class="pills"></div>
+      <div class="today">
+        <span class="today-label">今天</span>
+        <span class="tstat" title="今天给多少人打了招呼 / 每天最多打招呼的人数">打招呼<b id="tGreet">0</b></span>
+        <span class="tstat" title="今天回复过你的人数（按人算，不按消息条数）">回复你的人<b id="tReplied">0</b></span>
+        <span class="tstat" title="今天在小红书上新找到的人">新找到<b id="tFound">0</b></span>
+        <span class="tstat" title="今天 AI 判断为合适的人">合适<b id="tQualified">0</b></span>
+      </div>
+      <button id="main" class="primary" disabled>开始</button>
+      <button id="focus" title="这是插件自己用的小红书页面，只用来看它在干什么、处理验证码。别在里面聊天，插件随时会用它。" disabled>打开小红书窗口</button>
+      <button id="stop" class="ghost small" title="彻底停止：停止后要重新点「开始」；一般用「暂停」就行" hidden>停止</button>
+    </div>
+    <div id="mainErr" class="hint err" hidden></div>
+    <div id="summary" class="hint"></div>
+    <div id="banners" hidden></div>
+  </section>
+
+  <div class="tabbar">
+    <div class="tabs" role="tablist" aria-label="控制台页签">
+      <button data-tab="cands" role="tab" aria-selected="true" aria-controls="tab-cands" class="on">候选人</button>
+      <button data-tab="chats" role="tab" aria-selected="false" aria-controls="tab-chats">私信</button>
+      <button data-tab="likes" role="tab" aria-selected="false" aria-controls="tab-likes">点赞</button>
+      <button data-tab="comments" role="tab" aria-selected="false" aria-controls="tab-comments">评论</button>
+      <button data-tab="log" role="tab" aria-selected="false" aria-controls="tab-log">运行记录</button>
+    </div>
+    
+    <div id="chips" class="chips"></div>
+  </div>
+
+  
+  <div id="tab-cands">
+    <div id="localErr" class="banner warn" hidden>
+      <div class="txt">还没保存过表格，或者文件被移走了。可以在 设置 → 数据保存 里点「立即保存」</div>
+      <button data-go="save">去设置</button>
+    </div>
+    
+    <div class="wx" id="candSplit">
+      <aside class="wx-list">
+        <div class="wx-search"><input id="q" type="search" placeholder="搜昵称、小红书号、画像、帖子标题" aria-label="搜索候选人" autocomplete="off"></div>
+        <div class="wx-sub"><span id="listCount"></span><span id="listActs"></span></div>
+        <div id="rows" class="wx-items" role="listbox" aria-label="候选人"><div class="wx-pad muted">读取中…</div></div>
+      </aside>
+      <aside id="detail" class="card detail wx-main"><div class="wx-empty">点左边一个人，看他的情况和对话</div></aside>
+    </div>
+  </div>
+
+  
+  <div id="tab-chats" hidden>
+    <div class="wx" id="chatSplit">
+      <aside class="wx-list">
+        <div class="wx-search">
+          <input id="cq" type="search" placeholder="搜昵称、小红书号" aria-label="搜索私信会话" autocomplete="off">
+          <button id="chatSync" class="small" data-sync="chat" title="马上去小红书看一遍私信列表，有变化的会话一个个打开读完">同步私信</button>
+        </div>
+        <div class="wx-sub"><span id="chatCount"></span><span id="chatSyncText" class="synctext"></span></div>
+        <div id="chatRows" class="wx-items" role="listbox" aria-label="私信会话"><div class="wx-pad muted">读取中…</div></div>
+      </aside>
+    </div>
+  </div>
+
+  
+  <div id="tab-likes" hidden>
+    <section class="card">
+      <div class="row">
+        <div id="likeChips" class="chips"></div>
+        <span class="spacer"></span>
+        <label class="switch" title="没有能点赞的帖子这类，插件没去点的也列出来"><input type="checkbox" id="likeSkipped"><span>也显示没点的</span></label>
+        <span id="likeSyncText" class="synctext muted"></span>
+        <button id="likeSync" class="small" data-sync="like" title="马上去小红书通知页看「赞和收藏」，记下谁回应了我们">同步点赞</button>
+      </div>
+      <div id="likeSummary" class="hint" style="margin-top:8px"></div>
+      <div class="logwrap" style="margin-top:10px">
+        <table>
+          <thead><tr><th style="width:100px">时间</th><th style="width:150px">对谁</th><th style="width:220px">帖子</th><th style="width:150px">结果</th><th>对方回应</th></tr></thead>
+          <tbody id="likeRows"><tr><td colspan="5" class="muted">读取中…</td></tr></tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  
+  <div id="tab-comments" hidden>
+    <section class="card">
+      <div class="row">
+        <div id="commentChips" class="chips"></div>
+        <span class="spacer"></span>
+        <label class="switch" title="AI 觉得不适合评论这类，插件没去评论的也列出来"><input type="checkbox" id="commentSkipped"><span>也显示没评论的</span></label>
+        <span id="commentSyncText" class="synctext muted"></span>
+        <button id="commentSync" class="small" data-sync="comment" title="马上去小红书通知页看「评论和@」，记下谁回复了我们">同步评论</button>
+      </div>
+      <div id="commentSummary" class="hint" style="margin-top:8px"></div>
+      <div class="logwrap" style="margin-top:10px">
+        <table>
+          <thead><tr><th style="width:100px">时间</th><th style="width:76px">做了什么</th><th style="width:150px">对谁</th><th style="width:200px">帖子</th><th>说了什么</th><th style="width:130px">结果</th></tr></thead>
+          <tbody id="commentRows"><tr><td colspan="6" class="muted">读取中…</td></tr></tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  
+  <div id="tab-log" hidden>
+    <section class="card">
+      <h2>今天的过程</h2>
+      <div id="funnel" class="funnel"></div>
+    </section>
+    <div class="loggrid">
+      <section class="card">
+        <h2>今天的额度<span class="sub">（防止被小红书限制，明天自动重置）</span></h2>
+        <div id="quota" class="quota"></div>
+        <div class="hint quota-note">私信、点赞、评论、看主页、看帖子、搜索的每日上限和操作节奏，都在 <a href="options.html#pace" data-go="pace">设置 → 每天的上限和节奏</a> 里改。</div>
+      </section>
+      <section class="card">
+        <h2>最近 7 天</h2>
+        <table>
+          <thead><tr><th>日期</th><th class="n">新找到</th><th class="n">合适</th><th class="n">打招呼</th><th class="n" title="只有今天有记录；以前没有记这一项">回复你的人</th><th class="n" title="给回过你的人发的私信：AI 自动回的和你在控制台点发送的都算">你回复联系人</th></tr></thead>
+          <tbody id="days"><tr><td colspan="6" class="muted">读取中…</td></tr></tbody>
+        </table>
+      </section>
+    </div>
+    <section class="card">
+      <div class="row">
+        <h2 style="margin-bottom:0">操作明细</h2>
+        <span class="spacer"></span>
+        <label class="switch"><input type="checkbox" id="onlyProblems"><span>只看出问题的</span></label>
+      </div>
+      <div class="logwrap" style="margin-top:10px">
+        <table>
+          <thead><tr><th style="width:100px">时间</th><th style="width:90px">做了什么</th><th style="width:180px">对象</th><th style="width:120px">结果</th><th>说明</th></tr></thead>
+          <tbody id="logRows"><tr><td colspan="5" class="muted">读取中…</td></tr></tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+</main>
+<script type="module" src="console.js"></script>
+</body>
+</html>

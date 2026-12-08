@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <title>小红助手</title>
+  <link rel="stylesheet" href="ui.css">
+  <style>
+    body { width: 340px; padding: 14px; }
+    .head { display: flex; align-items: center; gap: 8px; }
+    .head .tag { cursor: default; }
+    #stateCard { margin-top: 12px; padding: 12px 14px; }
+    #stateCard .state { align-items: flex-start; }
+    #stateCard .dot { margin-top: 6px; }
+    #stateCard .state > div { min-width: 0; }
+    #banners:not(:empty) { margin-top: 10px; display: grid; gap: 8px; }
+    #banners .banner { padding: 8px 10px; font-size: 12px; line-height: 1.5; }
+    #banners .banner button { padding: 3px 10px; font-size: 12px; background: #fff; }
+    #main { margin-top: 12px; }
+    #mainHint, #mainErr { margin-top: 6px; }
+    #mainHint.ask { color: var(--warn); font-weight: 600; }
+    
+    .lines { margin-top: 12px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+    .lines label.switch { justify-content: center; padding: 8px 4px; border: 1px solid var(--line); border-radius: 10px; font-weight: 600; }
+    .lines label.switch:has(input:disabled) { opacity: .6; cursor: progress; }
+    #linesHint { margin-top: 6px; }
+    .today { margin-top: 14px; font-size: 12px; color: var(--text-2); font-weight: 600; }
+    .stats { grid-template-columns: repeat(4, 1fr); margin-top: 6px; }
+    .stat { padding: 8px 4px; }
+    .stat span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .stat b { font-size: 20px; }
+    .foot { margin-top: 14px; display: flex; gap: 8px; }
+    .foot button { flex: 1; }
+  </style>
+</head>
+<body>
+  <div class="head">
+    <h1><img src="icons/icon32.png" alt="">小红助手</h1>
+    <span class="spacer"></span>
+    <span id="mode" class="tag" hidden></span>
+  </div>
+
+  <section id="stateCard" class="card">
+    <div class="state">
+      <span id="dot" class="dot idle"></span>
+      <div>
+        <div id="stateTitle" class="state-title">读取中…</div>
+        <div id="stateDetail" class="state-detail" hidden></div>
+      </div>
+    </div>
+  </section>
+
+  <div id="banners"></div>
+
+  <button id="main" class="big primary" disabled>开始</button>
+  <div id="mainHint" class="hint" hidden></div>
+  <div id="mainErr" class="hint err" hidden></div>
+
+  <div class="lines">
+    <label class="switch" title="找到合适的人自动发第一条私信，对方回了由 AI 接着聊几句。关掉：不发私信，有人回复照样提醒你"><input type="checkbox" id="swGreet"><span>私信</span></label>
+    <label class="switch" title="给 AI 觉得合适的人的帖子点个赞（开着私信时，在打招呼前点），每人只点一篇"><input type="checkbox" id="swLike"><span>点赞</span></label>
+    <label class="switch" title="开着时：合适的人先在他帖子下评论（不提招聘），等他互动或满 1 天、AI 判断合适再私信；每天几条"><input type="checkbox" id="swComment"><span>评论</span></label>
+  </div>
+  <div id="linesHint" class="hint" hidden></div>
+
+  <div class="today">今天</div>
+  <div class="stats">
+    <div class="stat"><b id="sGreet">0</b><span>打招呼</span></div>
+    <div class="stat"><b id="sReplied">0</b><span>回复你的人</span></div>
+    <div class="stat"><b id="sFound">0</b><span>新找到</span></div>
+    <div class="stat"><b id="sQualified">0</b><span>合适</span></div>
+  </div>
+
+  <div class="foot">
+    <button id="console">打开控制台</button>
+    <button id="options">设置</button>
+  </div>
+
+  <script type="module" src="popup.js"></script>
+</body>
+</html>

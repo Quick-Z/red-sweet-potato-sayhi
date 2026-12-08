@@ -1,0 +1,532 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <title>设置 · 小红助手</title>
+  <link rel="stylesheet" href="ui.css">
+  <style>
+    body { background: var(--bg); }
+    main.page { padding-top: 18px; padding-bottom: 96px; }
+    
+    .layout { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 24px; align-items: start; }
+    .content > * + * { margin-top: 14px; }
+    .toc { position: sticky; top: 72px; display: flex; flex-direction: column; gap: 2px; font-size: 13px; }
+    .toc a { padding: 6px 10px; border-radius: 8px; color: var(--text-2); }
+    .toc a:hover { background: #fff; text-decoration: none; }
+    .toc a.on { background: var(--brand-soft); color: #a3112a; font-weight: 600; }
+    
+    details.tech > summary { color: var(--text); font-size: 15px; }
+    .toc .toc-sub { margin: 10px 10px 2px; font-size: 12px; color: var(--muted); }
+    .card { scroll-margin-top: 64px; }
+
+    
+    .head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .head + .sub { margin: 2px 0 12px; font-size: 12px; }
+    .card > * + * { margin-top: 10px; }
+    
+    .ready-row { display: flex; align-items: center; gap: 12px; justify-content: space-between; flex-wrap: wrap; }
+    .ready-row .ready { flex: 1 1 auto; }
+
+    
+    .line { line-height: 2.1; }
+    .line input.n, .line input.t { margin: 0 2px; }
+    .field > span { display: block; font-weight: 500; margin-bottom: 4px; }
+    .hint.warn { color: var(--warn); }
+    main label.switch { display: flex; width: fit-content; }
+
+    
+    .settings-group { background: var(--bg); border-radius: 10px; padding: 12px 16px 10px; margin-top: 14px; }
+    .settings-group h3 { margin: 0; font-size: 13px; color: var(--text); }
+    .settings-group .group-lede, .settings-group .group-note { margin-top: 2px; font-size: 12px; color: var(--muted); }
+    .settings-group .group-note { margin-top: 8px; }
+    .setting-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 10px; margin-top: 6px; }
+    .setting-list.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .setting { display: flex; align-items: flex-start; gap: 12px; padding: 9px 12px; min-width: 0; background: #fff; border: 1px solid var(--line-2); border-radius: 8px; }
+    .setting.wide { grid-column: 1 / -1; }
+    .setting-main { flex: 1; min-width: 0; }
+    .setting-name { font-size: 13px; color: var(--text); font-weight: 500; }
+    .setting-desc { margin-top: 2px; font-size: 12px; color: var(--muted); }
+    .setting-main .hint { margin-top: 3px; }
+    .setting-value { display: flex; align-items: center; gap: 6px; flex: none; padding-top: 1px; white-space: nowrap; }
+    .setting-value input.n { width: 64px; }
+    .setting-value .unit, .setting-value .sep { font-size: 12px; color: var(--text-2); }
+    .setting-value .switch span { display: none; }
+    @media (max-width: 1100px) {
+      .setting-list, .setting-list.three { grid-template-columns: 1fr; }
+      .setting.wide { grid-column: auto; }
+    }
+    .like-box { margin-top: 12px; }
+    .kw-box { background: var(--bg); border-radius: 10px; padding: 10px 12px; }
+    .kw-row { display: flex; align-items: center; gap: 6px 8px; flex-wrap: wrap; }
+    .kw-label { color: var(--text-2); }
+    .kw-list { display: flex; gap: 6px; flex-wrap: wrap; flex: 1; min-width: 0; }
+    .kw-list .tag { background: #fff; border: 1px solid var(--line); color: var(--text); }
+    .kw-list .tag.old { color: var(--muted); text-decoration: line-through; }
+    .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .grid3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
+    .out { white-space: pre-wrap; font-size: 12px; word-break: break-all; }
+    .out:empty { display: none; }
+    .folder { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .folder input { width: 200px; }
+    .status-line { font-size: 12px; color: var(--text-2); word-break: break-all; }
+
+    
+    .ready { display: flex; gap: 18px; flex-wrap: wrap; font-weight: 500; }
+    .ready a { color: inherit; }
+    .ready .y::before { content: '✓ '; color: var(--ok); font-weight: 700; }
+    .ready .n::before { content: '✗ '; color: var(--danger); font-weight: 700; }
+    .ready .o { color: var(--muted); font-weight: 400; }
+    .ready .o::before { content: '○ '; }
+
+    
+    details > summary { cursor: pointer; font-weight: 600; }
+    details.sub-box { border-top: 1px dashed var(--line); padding-top: 10px; }
+    details.sub-box > summary { color: var(--text-2); }
+    details.sub-box[open] > summary { margin-bottom: 10px; }
+    details.sub-box > * + * { margin-top: 10px; }
+    details.tech[open] > summary { margin-bottom: 10px; }
+    details.tech > * + * { margin-top: 10px; }
+    ol.steps { margin: 0; padding-left: 20px; color: var(--text-2); font-size: 12px; }
+    ol.steps li + li { margin-top: 2px; }
+
+    
+    .savebar { position: fixed; left: 0; right: 0; bottom: 0; background: #fff; border-top: 1px solid var(--line); z-index: 20; }
+    
+    .savebar .inner { max-width: var(--page-w); margin: 0 auto; padding: 10px var(--page-pad) 10px calc(var(--page-pad) + 224px); display: flex; gap: 10px; align-items: center; }
+    @media (max-width: 1000px) {
+      .layout { grid-template-columns: 1fr; gap: 12px; }
+      
+      .toc { position: static; flex-direction: row; flex-wrap: wrap; gap: 4px; font-size: 12px; }
+      .toc a { padding: 4px 10px; background: #fff; border: 1px solid var(--line); border-radius: 999px; }
+      .toc a:hover { background: var(--bg); }
+      .toc a.on { background: var(--brand-soft); border-color: transparent; }
+      .toc .toc-sub { flex-basis: 100%; margin: 6px 0 0; }
+      .savebar .inner { padding-left: var(--page-pad); }
+    }
+    #saveMsg, #conflictMsg { font-size: 12px; }
+
+    
+    input.bad { border-color: var(--danger); background: var(--danger-soft); }
+  </style>
+</head>
+<body>
+<header class="topbar">
+  <div class="inner">
+    <h1><img src="icons/icon32.png" alt="">小红助手</h1>
+    <nav><a href="console.html">控制台</a><a href="options.html" class="on">设置</a></nav>
+  </div>
+</header>
+
+<main class="page">
+  <div class="layout">
+  
+  <nav class="toc" id="toc">
+    <a href="#need">① 你想找谁</a>
+    <a href="#ai">② AI 帮手</a>
+    <a href="#pace">③ 每天的上限和节奏</a>
+    <div class="toc-sub">更多设置</div>
+    <a href="#chatCard">聊天</a>
+    <a href="#findCard">找人方式</a>
+    <a href="#save">数据保存（可选）</a>
+    <a href="#clean">清理数据</a>
+    <a href="#tech">技术参数</a>
+  </nav>
+  <div class="content">
+  
+  <section class="card" id="readyCard">
+    <div class="ready-row">
+      <div class="ready" id="ready"></div>
+      <span id="runState" class="tag muted" hidden></span>
+    </div>
+    <div class="hint" id="readyHint"></div>
+  </section>
+
+  
+  <section class="card" id="need">
+    <div class="head"><h2>① 你想找谁、想说什么</h2><span id="needTag"></span></div>
+    <div class="sub">用一句话说明你想找谁、想聊什么。</div>
+    <textarea data-k="pos.prompt" rows="6" placeholder="例：找会做独立站的设计师，简单打个招呼，不要介绍工作。"></textarea>
+    <div id="promptChangeTip" class="banner" style="margin-top:8px" hidden></div>
+
+    <div class="kw-box" id="kwBox">
+      <div class="kw-row"><span class="kw-label">AI 会搜：</span><span id="kwList" class="kw-list"></span><button id="kwPlan" class="small">让 AI 重新想</button></div>
+      <div id="kwHint" class="hint" hidden></div>
+    </div>
+
+    <div class="settings-group">
+      <h3>找到合适的人以后</h3>
+      <div class="group-lede">改完点底部「保存并开始」生效。</div>
+      <div class="setting-list three">
+        <div class="setting">
+          <div class="setting-main">
+            <div class="setting-name">私信</div>
+            <div class="setting-desc">自动打招呼，AI 接着聊</div>
+          </div>
+          <div class="setting-value"><label class="switch"><input type="checkbox" id="greetSwitch" aria-label="自动私信"><span>开启</span></label></div>
+        </div>
+        <div class="setting">
+          <div class="setting-main">
+            <div class="setting-name">点赞</div>
+            <div class="setting-desc">给合适的帖子点赞</div>
+          </div>
+          <div class="setting-value"><label class="switch"><input type="checkbox" data-k="like.enabled" aria-label="自动点赞"><span>开启</span></label></div>
+        </div>
+        <div class="setting">
+          <div class="setting-main">
+            <div class="setting-name">评论</div>
+            <div class="setting-desc">先在帖子下评论</div>
+          </div>
+          <div class="setting-value"><label class="switch"><input type="checkbox" data-k="comment.enabled" aria-label="自动评论"><span>开启</span></label></div>
+        </div>
+      </div>
+      <details class="sub-box">
+        <summary>评论规则</summary>
+        <div class="hint">合适的人先评论，等对方互动 2 回或满 1 天，AI 再判断要不要私信。评论公开可见；不提招聘、不留联系方式。</div>
+      </details>
+      <div class="hint warn" id="reviewNote" hidden>旧设置里的「私信先让你审核」还没做好；打开私信并保存后就是自动打招呼。</div>
+      <div class="hint" id="noAiNote" hidden></div>
+      <div class="hint warn" id="commentNoteWarn" hidden>评论要先读帖子正文：请打开「找人方式 → 判断前先读帖子正文」。</div>
+    </div>
+
+    <div class="line">有 <input class="n" type="number" min="0" data-k="pos.target"> 个人有意向就停止找人（0 = 一直找）</div>
+  </section>
+
+  
+  <section class="card" id="ai">
+    <div class="head"><h2>② AI 帮手</h2><span id="aiTag"></span></div>
+    <div class="sub">搜人、判断、写消息都用它。</div>
+    <div class="row" style="flex-wrap:nowrap">
+      <label class="field" style="width:220px;flex:none"><span>用哪家</span><select id="aiPreset"></select></label>
+      <label class="field" style="flex:1"><span>密钥</span><input data-k="ai.screen.apiKey" type="password" autocomplete="off" placeholder="sk-…"></label>
+      <button id="testAiScreen" style="align-self:flex-end" title="会先保存上面的设置，再问一次 AI">测试一下</button>
+    </div>
+    <div class="hint" id="keyHint"></div>
+    <div class="hint err" id="aiPauseNote" hidden></div>
+    <div id="aiCustom" hidden>
+      <div class="grid2">
+        <label class="field"><span>接口地址</span><input data-k="ai.screen.baseUrl" placeholder="https://…/v1"></label>
+        <label class="field"><span>模型名</span><input data-k="ai.screen.model" placeholder="例：deepseek-chat"></label>
+      </div>
+      <div class="hint">地址一般填到 /v1；模型名照服务商的后台填。</div>
+    </div>
+    <div id="aiOut" class="out"></div>
+  </section>
+
+  
+  <section class="card" id="pace">
+    <div class="head">
+      <h2>③ 每天的上限和节奏</h2>
+      <span class="spacer"></span>
+      <button id="restorePace" class="small" title="把本页的每日上限和操作节奏恢复成推荐值（不会改工作时间）">恢复推荐值</button>
+    </div>
+
+    <div class="settings-group">
+      <h3>工作时间</h3>
+      <div class="setting-list">
+        <div class="setting wide">
+          <div class="setting-main">
+            <div class="setting-name">24 小时都工作</div>
+            <div class="setting-desc">关掉后只在下面填的时间段里发消息</div>
+          </div>
+          <div class="setting-value">
+            <label class="switch"><input type="checkbox" id="allDay" aria-label="24 小时都工作"><span>开启</span></label>
+          </div>
+        </div>
+        <div id="hoursLine" class="setting wide">
+          <div class="setting-main">
+            <div class="setting-name">工作时段</div>
+            <div class="setting-desc">发消息、点赞、评论只在这个时间做；找人 24 小时都做</div>
+          </div>
+          <div class="setting-value"><span class="unit">每天</span><input class="t" type="text" placeholder="09:30" aria-label="工作开始时间" data-k="workHours.start"><span class="sep">到</span><input class="t" type="text" placeholder="21:00" aria-label="工作结束时间" data-k="workHours.end"></div>
+        </div>
+      </div>
+      <div class="hint" id="hoursHint"></div>
+      <div class="hint err" id="timeWarn" hidden>时间要写成 09:30 这样（24 小时制），改好才能保存。</div>
+    </div>
+
+    <div id="paceSettings">
+      <div class="settings-group">
+        <h3>每天最多做多少</h3>
+        <div class="group-lede">0 = 不做这项；每天 0 点清零。</div>
+        <div class="setting-list">
+          <div class="setting">
+            <div class="setting-main">
+              <div class="setting-name">陌生人私信</div>
+              <div class="setting-desc">打招呼；对方还没回过你</div>
+              <div class="hint warn" id="greetWarn" hidden>超过 50 容易被小红书限制</div>
+            </div>
+            <div class="setting-value"><input class="n" type="number" min="0" max="99999" data-k="limits.greetPerDay"><span class="unit">人/天</span></div>
+          </div>
+          <div class="setting">
+            <div class="setting-main">
+              <div class="setting-name">联系人私信</div>
+              <div class="setting-desc">回过你的人；AI 自动回的和你在控制台发送的都算</div>
+            </div>
+            <div class="setting-value"><input class="n" type="number" min="0" max="99999" data-k="limits.replyPerDay"><span class="unit">条/天</span></div>
+          </div>
+          <div class="setting">
+            <div class="setting-main">
+              <div class="setting-name">点赞</div>
+              <div class="setting-desc">对方会收到「赞了你的笔记」</div>
+              <div class="hint warn" id="likeWarn" hidden>超过 30 容易被当成脚本</div>
+            </div>
+            <div class="setting-value"><input class="n" type="number" min="0" max="99999" data-k="limits.likePerDay"><span class="unit">次/天</span></div>
+          </div>
+          <div class="setting">
+            <div class="setting-main">
+              <div class="setting-name">评论</div>
+              <div class="setting-desc">评论是公开的；在他帖子下评论或回复评论</div>
+              <div class="hint warn" id="commentWarn" hidden>超过 10 容易被小红书查</div>
+            </div>
+            <div class="setting-value"><input class="n" type="number" min="0" max="99999" data-k="limits.commentPerDay"><span class="unit">条/天</span></div>
+          </div>
+          <div class="setting">
+            <div class="setting-main">
+              <div class="setting-name">看主页</div>
+              <div class="setting-desc">打开一个人的小红书主页</div>
+            </div>
+            <div class="setting-value"><input class="n" type="number" min="0" max="500" data-k="limits.profilePerDay"><span class="unit">个/天</span></div>
+          </div>
+          <div class="setting">
+            <div class="setting-main">
+              <div class="setting-name">看帖子</div>
+              <div class="setting-desc">打开一篇帖子读正文和评论</div>
+            </div>
+            <div class="setting-value"><input class="n" type="number" min="0" max="500" data-k="limits.notePerDay"><span class="unit">篇/天</span></div>
+          </div>
+          <div class="setting wide">
+            <div class="setting-main">
+              <div class="setting-name">搜索</div>
+              <div class="setting-desc">在小红书搜一次关键词</div>
+            </div>
+            <div class="setting-value"><input class="n" type="number" min="0" max="200" data-k="limits.searchPerDay"><span class="unit">次/天</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="settings-group">
+        <h3>操作节奏（防止被小红书限制）</h3>
+        <div class="group-lede">数字越小越快，也越容易被限制；建议先用推荐值。</div>
+        <div class="setting-list">
+          <div class="setting">
+            <div class="setting-main">
+              <div class="setting-name">操作间隔</div>
+              <div class="setting-desc">每做一步，随机等一会儿</div>
+              <div class="hint warn" id="delayWarn" hidden>等得太短容易被限制，建议最短不少于 20 秒</div>
+            </div>
+            <div class="setting-value"><input class="n" type="number" min="10" max="3600" data-k="pace.opDelayMin"><span class="sep">到</span><input class="n" type="number" min="10" max="3600" data-k="pace.opDelayMax"><span class="unit">秒</span></div>
+          </div>
+          <div class="setting">
+            <div class="setting-main">
+              <div class="setting-name">休息</div>
+              <div class="setting-desc">做一段时间后停下来歇一会儿</div>
+            </div>
+            <div class="setting-value"><span class="unit">每做</span><input class="n" type="number" min="0" max="1000" data-k="pace.restEvery"><span class="unit">步，休息</span><input class="n" type="number" min="0" max="120" step="0.5" data-k="pace.restMin" data-scale="60"><span class="sep">到</span><input class="n" type="number" min="0" max="120" step="0.5" data-k="pace.restMax" data-scale="60"><span class="unit">分钟</span></div>
+          </div>
+          <div class="setting">
+            <div class="setting-main">
+              <div class="setting-name">搜索词间隔</div>
+              <div class="setting-desc">同一个搜索词隔多久再搜</div>
+            </div>
+            <div class="setting-value"><input class="n" type="number" min="0.5" step="0.5" data-k="search.researchHours"><span class="unit">小时</span></div>
+          </div>
+          <div class="setting">
+            <div class="setting-main">
+              <div class="setting-name">每次搜索</div>
+              <div class="setting-desc">往下翻几页，最多记多少个新的人</div>
+            </div>
+            <div class="setting-value"><input class="n" type="number" min="0" max="10" data-k="search.scrolls"><span class="unit">页，最多</span><input class="n" type="number" min="1" max="200" data-k="search.maxNewPerSearch"><span class="unit">人</span></div>
+          </div>
+          <div class="setting">
+            <div class="setting-main">
+              <div class="setting-name">判断队列</div>
+              <div class="setting-desc">等判断的人少于这个数，才去搜新的</div>
+            </div>
+            <div class="setting-value"><span class="unit">少于</span><input class="n" type="number" min="1" max="200" data-k="search.minPool"><span class="unit">人</span></div>
+          </div>
+          <div class="setting">
+            <div class="setting-main">
+              <div class="setting-name">合适积压</div>
+              <div class="setting-desc">合适但还没打招呼的人攒到这么多，就先不找新的人</div>
+            </div>
+            <div class="setting-value"><input class="n" type="number" min="1" max="10000" data-k="search.maxBacklog"><span class="unit">人</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  
+  <section class="card" id="save">
+    <div class="head"><h2>数据保存（可选）</h2><span id="saveTag"></span></div>
+    <div class="sub">想导出名单，或者同步到飞书时再配。</div>
+    <label class="switch"><input type="checkbox" data-k="local.enabled"><span>把名单存到这台电脑</span></label>
+    <div class="folder"><span class="muted">位置：下载文件夹 /</span><input data-k="local.folder" placeholder="小红助手"><span class="muted">/ 候选人-日期.csv</span></div>
+    <div class="hint">打开后每天一个文件，自动更新；点「立即保存」会另存一份。</div>
+    <div class="row">
+      <span class="status-line" id="localStatus" style="flex:1;min-width:0"></span>
+      <button id="saveLocalNow" class="small">立即保存</button>
+      <button id="openLocal" class="small">打开表格文件夹</button>
+    </div>
+    <div class="hint err" id="localErr" hidden></div>
+    <div id="localOut" class="out"></div>
+    <div class="hint">打开后，有新的人会自动保存，最多 5 分钟一次；同一文件夹里还有完整数据备份。</div>
+
+    <details class="sub-box" id="feishuBox">
+      <summary>飞书表格和通知（可选）</summary>
+      <ol class="steps">
+        <li>在飞书开放平台创建企业自建应用，开通机器人、多维表格读写、发消息权限。</li>
+        <li>新建一个多维表格，把应用加进去，给「可编辑」。</li>
+        <li>把应用 ID、密钥、表格链接填到下面，保存后点「自动建列」。</li>
+      </ol>
+      <div class="grid2">
+        <label class="field"><span>飞书应用 ID</span><input data-k="feishu.appId" placeholder="cli_ 开头"></label>
+        <label class="field"><span>飞书应用密码</span><input data-k="feishu.appSecret" type="password" autocomplete="off"></label>
+      </div>
+      <label class="field"><span>表格链接</span><input data-k="feishu.baseUrl" placeholder="https://xxx.feishu.cn/base/…?table=tbl…"><div id="baseParsed" class="hint"></div></label>
+      <div class="field"><span>有人要处理时，通知发到</span>
+        <div class="row" style="flex-wrap:nowrap">
+          <select data-k="feishu.notifyType" style="width:200px;flex:none">
+            <option value="chat_id">一个群</option>
+            <option value="email">某个人（企业邮箱）</option>
+            <option value="open_id">某个人（open_id）</option>
+          </select>
+          <input data-k="feishu.notifyId" style="flex:1">
+        </div>
+        <div class="hint" id="notifyHint"></div>
+      </div>
+      <label class="switch"><input type="checkbox" data-k="feishu.syncTitleRejects"><span>把只看标题就跳过的人也写进名单（一般不用）</span></label>
+      <div class="row">
+        <button id="testFeishu" title="会先保存设置，再发一条测试通知">测试</button>
+        <button id="initFeishu" title="会先保存设置，再按需要建好表格的列">自动建列</button>
+      </div>
+      <div id="fsOut" class="out"></div>
+      <div class="row">
+        <span class="status-line" id="syncStatus" style="flex:1;min-width:0"></span>
+        <button id="syncNow" class="small" title="会先保存设置，再立即同步飞书">立即同步</button>
+      </div>
+      <div class="hint err" id="syncErr" hidden></div>
+      <div id="syncOut" class="out"></div>
+    </details>
+  </section>
+
+  
+  <section class="card" id="clean">
+    <div class="head"><h2>清理数据</h2></div>
+    <div class="sub">数据都在这台电脑的浏览器里（插件的本地存储）。清理后不能恢复；飞书表格和下载目录里的 CSV 不会跟着删。</div>
+    <div class="hint">清理会先暂停插件，清完保持暂停，要接着跑请点「开始 / 继续」。按功能清理时，今天已经用掉的次数（看主页、点赞……）不会清零，额度照旧。</div>
+    <div class="setting wide" style="margin-top:12px">
+      <div class="setting-main">
+        <div class="setting-name">一键清理全部</div>
+        <div class="setting-desc">候选人、私信、点赞、评论、主页和帖子、运行记录、今日计数全删；需求、AI 密钥、飞书配置保留</div>
+      </div>
+      <div class="setting-value"><button id="cleanAll" class="small danger-text">全部清理</button></div>
+    </div>
+    <div id="cleanList" style="display:grid;gap:8px;margin-top:8px"></div>
+    <div id="cleanOut" class="out"></div>
+  </section>
+
+  
+    <section class="card" id="chatCard">
+      <div class="head"><h2>聊天</h2></div>
+      <div class="sub">AI 怎么接着聊、什么时候交给你。</div>
+      <div class="settings-group">
+        <h3>AI 聊天</h3>
+        <div class="setting-list">
+          <div class="setting">
+            <div class="setting-main">
+              <div class="setting-name">AI 最多回复</div>
+              <div class="setting-desc">对同一个联系人，回几条后交给你</div>
+            </div>
+            <div class="setting-value"><input class="n" type="number" min="0" max="20" data-k="maxAiRounds"><span class="unit">条</span></div>
+          </div>
+          <div class="setting">
+            <div class="setting-main">
+              <div class="setting-name">回复等待</div>
+              <div class="setting-desc">对方回消息后，等一会儿再回</div>
+            </div>
+            <div class="setting-value"><input class="n" type="number" min="0" max="600" data-k="replyDelay.min"><span class="sep">到</span><input class="n" type="number" min="0" max="600" data-k="replyDelay.max"><span class="unit">分钟</span></div>
+          </div>
+          <div class="setting wide">
+            <div class="setting-main">
+              <div class="setting-name">检查私信的时段</div>
+              <div class="setting-desc">只在每天这个时段里看私信列表；开始=结束表示全天（还受上面的工作时间限制）</div>
+            </div>
+            <div class="setting-value"><span class="unit">每天</span><input class="t" type="text" placeholder="09:00" aria-label="检查私信开始时间" data-k="inboxCheck.start"><span class="sep">到</span><input class="t" type="text" placeholder="21:00" aria-label="检查私信结束时间" data-k="inboxCheck.end"></div>
+          </div>
+          <div class="setting wide">
+            <div class="setting-main">
+              <div class="setting-name">检查间隔</div>
+              <div class="setting-desc">每次在这个范围里随机取一个</div>
+              <div class="hint" id="inboxEstimate"></div>
+            </div>
+            <div class="setting-value"><span class="unit">每</span><input class="n" type="number" min="3" max="120" data-k="inboxCheck.min"><span class="sep">到</span><input class="n" type="number" min="3" max="120" data-k="inboxCheck.max"><span class="unit">分钟</span></div>
+          </div>
+          <div class="setting">
+            <div class="setting-main">
+              <div class="setting-name">算没回复</div>
+              <div class="setting-desc">打招呼后多久没回，记为「没回复」</div>
+            </div>
+            <div class="setting-value"><input class="n" type="number" min="1" max="60" data-k="noReplyDays"><span class="unit">天</span></div>
+          </div>
+        </div>
+        <div class="hint err" id="inboxTimeWarn" hidden>私信检查的时段要写成 09:00 这样（24 小时制），改好才能保存。</div>
+      </div>
+      <details class="sub-box">
+        <summary>高级规则</summary>
+        <label class="field"><span>遇到这些情况，先问你（一行一条）</span><textarea data-k="handoffRules" rows="6"></textarea></label>
+        <label class="field"><span>额外不想让 AI 说的词（一行一个）</span><textarea data-k="bannedWords" data-type="list" rows="3"></textarea></label>
+        <div class="hint">平台红线已内置，这里只填你额外不想说的词。</div>
+      </details>
+    </section>
+
+    <section class="card" id="findCard">
+      <div class="head"><h2>找人方式</h2></div>
+      <div class="sub">一般不用改，AI 会按需求自己找。</div>
+      <div class="hint err" id="posOffWarn" hidden>需求已停用；在「高级设置」里打开「启用这个需求」。</div>
+      <details class="sub-box">
+        <summary>高级设置（一般不用改）</summary>
+        <label class="field"><span>自己指定搜索词（留空让 AI 想）</span><textarea data-k="pos.keywords" data-type="list" rows="3" placeholder="一行一个，留空即可"></textarea></label>
+        <label class="field"><span>照着这几个主页找（最多 5 个）</span><textarea data-k="pos.examples" data-type="list" rows="3" placeholder="https://www.xiaohongshu.com/user/profile/…"></textarea></label>
+        <div class="line">AI 打 <input class="n" type="number" min="0" max="100" data-k="search.minScore"> 分以上才算合适</div>
+        <label class="switch"><input type="checkbox" data-k="search.prescreen"><span>先看标题，跳过明显不相关的</span></label>
+        <label class="switch"><input type="checkbox" data-k="search.readSourceNote"><span>判断前先读帖子正文（更准；关掉就不会评论）</span></label>
+        <label class="switch"><input type="checkbox" data-k="search.sortNewest"><span>搜索结果按最新排序</span></label>
+        <label class="switch"><input type="checkbox" data-k="pos.enabled"><span>启用这个需求</span></label>
+        <label class="field"><span>任务名称（可选）</span><input data-k="pos.name" placeholder="例：找设计师"></label>
+      </details>
+    </section>
+
+    <details class="card tech" id="tech">
+      <summary>技术参数（开发者用）</summary>
+      <div class="row">
+        <span class="sub" style="flex:1;min-width:0">接口地址和模型在 ② AI 帮手 里改。</span>
+        <button id="showAiCustom" class="small">显示接口地址和模型</button>
+      </div>
+      <label class="switch"><input type="checkbox" data-k="ai.screen.jsonMode"><span>要求 AI 按固定格式回答</span></label>
+      <label class="switch"><input type="checkbox" data-k="ai.thinking"><span>让 AI 先想一想（更准，但更慢）</span></label>
+      <div class="line">AI 超时 <input class="n" type="number" min="20" max="900" data-k="ai.timeoutSec"> 秒</div>
+      <div class="line">随机程度 <input class="n" type="number" min="0" max="1.5" step="0.1" data-k="ai.temperature">（越小越稳定）</div>
+      <div class="field"><span>聊天另用一个 AI（可选）</span>
+        <div class="grid3">
+          <label class="field"><span class="muted">地址</span><input data-k="ai.chat.baseUrl" placeholder="https://…/v1"></label>
+          <label class="field"><span class="muted">密钥</span><input data-k="ai.chat.apiKey" type="password" autocomplete="off"></label>
+          <label class="field"><span class="muted">模型</span><input data-k="ai.chat.model"></label>
+        </div>
+      </div>
+      <div class="row"><button id="testAiChat" class="small" title="会先保存设置，再问一次聊天用的 AI">测试</button></div>
+      <div id="aiChatOut" class="out"></div>
+    </details>
+  </div>
+  </div>
+</main>
+
+<div class="savebar"><div class="inner">
+  <button id="saveStart" class="primary">保存并开始</button>
+  <span id="saveMsg" class="muted"></span>
+  <span id="conflictMsg" class="err" hidden>设置在别处改过；保存会覆盖。</span>
+</div></div>
+
+<script type="module" src="options.js"></script>
+</body>
+</html>

@@ -1,0 +1,70 @@
+{
+  "url": "https://www.xiaohongshu.com/explore/000000000000000000000001?xsec_token=test-token&xsec_source=pc_search",
+  "currentNoteId": "000000000000000000000001",
+  "noteDetailMap": {
+    "000000000000000000000001": {
+      "note": {
+        "shareInfo": {
+          "unShare": false
+        },
+        "noteId": "000000000000000000000001",
+        "type": "normal",
+        "title": "测试帖子标题",
+        "desc": "测试简介：会 CAD，做室内设计。",
+        "user": {
+          "userId": "000000000000000000000002",
+          "nickname": "测试用户",
+          "xsecToken": "test-token"
+        },
+        "tagList": [
+          {
+            "id": "000000000000000000000003",
+            "name": "测试话题",
+            "type": "topic"
+          },
+          {
+            "id": "000000000000000000000004",
+            "name": "室内设计",
+            "type": "topic"
+          },
+          {
+            "id": "000000000000000000000005",
+            "name": "测试话题",
+            "type": "topic"
+          },
+          {
+            "name": "测试话题",
+            "type": "topic",
+            "id": "000000000000000000000006"
+          },
+          {
+            "id": "000000000000000000000007",
+            "name": "测试话题",
+            "type": "topic"
+          },
+          {
+            "id": "000000000000000000000008",
+            "name": "测试话题",
+            "type": "topic"
+          }
+        ],
+        "atUserList": [],
+        "time": 1794987878000,
+        "interactInfo": {
+          "liked": false,
+          "likedCount": "2",
+          "collectedCount": "",
+          "commentCount": "5",
+          "relation": "none",
+          "niceCount": "",
+          "collected": false,
+          "shareCount": "",
+          "followed": false
+        },
+        "lastUpdateTime": 1794987879000,
+        "ipLocation": "广东",
+        "xsecToken": "test-token"
+      }
+    }
+  }
+}

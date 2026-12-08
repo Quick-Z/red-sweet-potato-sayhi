@@ -1,0 +1,14 @@
+{
+  "name": "xhs-sayhi",
+  "version": "0.1.0",
+  "private": true,
+  "description": "小红助手（浏览器插件，MV3）",
+  "type": "module",
+  "scripts": {
+    "test": "node --test test/*.test.mjs",
+    "icons": "node tools/make-icons.mjs"
+  },
+  "devDependencies": {
+    "fake-indexeddb": "^6.2.8"
+  }
+}

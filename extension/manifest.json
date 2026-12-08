@@ -1,0 +1,48 @@
+{
+  "manifest_version": 3,
+  "name": "小红助手",
+  "short_name": "小红助手",
+  "version": "0.3.0",
+  "description": "用一句话告诉 AI 你想找谁、想说什么，自动在小红书搜人、打招呼、多轮回复，结果保存到本地表格或飞书多维表格。",
+  "minimum_chrome_version": "121",
+  "icons": {
+    "16": "icons/icon16.png",
+    "32": "icons/icon32.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "action": {
+    "default_title": "小红助手",
+    "default_popup": "popup.html",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "32": "icons/icon32.png"
+    }
+  },
+  "options_page": "options.html",
+  "background": {
+    "service_worker": "background.js",
+    "type": "module"
+  },
+  "permissions": [
+    "storage",
+    "unlimitedStorage",
+    "scripting",
+    "tabs",
+    "alarms",
+    "notifications",
+    "downloads",
+    "downloads.ui"
+  ],
+  "host_permissions": [
+    "https://*.xiaohongshu.com/*",
+    "https://open.feishu.cn/*",
+    "https://api.deepseek.com/*",
+    "http://localhost/*",
+    "http://127.0.0.1/*"
+  ],
+  "optional_host_permissions": [
+    "https://*/*",
+    "http://*/*"
+  ]
+}

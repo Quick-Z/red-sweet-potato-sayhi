@@ -1,0 +1,274 @@
+{
+  "url": "https://www.xiaohongshu.com/user/profile/000000000000000000000002?xsec_token=test-token&xsec_source=pc_search",
+  "loggedIn": true,
+  "userPageData": {
+    "interactions": [
+      {
+        "type": "follows",
+        "name": "关注",
+        "count": "205",
+        "i18nCount": "205",
+        "show": true
+      },
+      {
+        "type": "fans",
+        "name": "粉丝",
+        "count": "192",
+        "i18nCount": "192",
+        "show": true
+      },
+      {
+        "name": "获赞与收藏",
+        "count": "670",
+        "i18nCount": "670",
+        "type": "interaction"
+      }
+    ],
+    "tags": [
+      {
+        "icon": "http://ci.xiaohongshu.com/icons/user/gender-female-v1.png",
+        "tagType": "info"
+      }
+    ],
+    "tabPublic": {
+      "collectionFile": {
+        "display": true,
+        "lock": false,
+        "count": 0
+      },
+      "collection": true,
+      "collectionNote": {
+        "display": true,
+        "lock": false,
+        "count": 113
+      },
+      "collectionBoard": {
+        "count": 0,
+        "display": true,
+        "lock": false
+      }
+    },
+    "extraInfo": {
+      "fstatus": "none",
+      "blockType": "DEFAULT"
+    },
+    "result": {
+      "success": true,
+      "code": 0,
+      "message": "success"
+    },
+    "basicInfo": {
+      "redId": "123456789",
+      "gender": 1,
+      "ipLocation": "广东",
+      "desc": "测试简介：会 CAD，做室内设计。",
+      "nickname": "测试用户"
+    },
+    "posted": 11,
+    "liked": 627,
+    "collected": 43
+  },
+  "notes": [
+    [
+      {
+        "id": "000000000000000000000001",
+        "noteCard": {
+          "displayTitle": "测试帖子标题",
+          "noteId": "000000000000000000000001",
+          "time": 1794987878000,
+          "type": "normal",
+          "user": {
+            "nickName": "测试用户",
+            "userId": "000000000000000000000002",
+            "nickname": "测试用户"
+          },
+          "interactInfo": {
+            "liked": false,
+            "likedCount": "2",
+            "sticky": false
+          },
+          "xsecToken": "test-token"
+        },
+        "index": 0,
+        "exposed": true,
+        "ssrRendered": true,
+        "xsecToken": "test-token"
+      },
+      {
+        "id": "000000000000000000000003",
+        "noteCard": {
+          "noteId": "000000000000000000000003",
+          "time": 1791958790000,
+          "interactInfo": {
+            "liked": false,
+            "likedCount": "1",
+            "sticky": false
+          },
+          "xsecToken": "test-token",
+          "type": "normal",
+          "displayTitle": "测试帖子标题",
+          "user": {
+            "nickName": "测试用户",
+            "userId": "000000000000000000000002",
+            "nickname": "测试用户"
+          }
+        },
+        "index": 1,
+        "exposed": true,
+        "ssrRendered": true,
+        "xsecToken": "test-token"
+      },
+      {
+        "id": "000000000000000000000004",
+        "noteCard": {
+          "type": "normal",
+          "noteId": "000000000000000000000004",
+          "xsecToken": "test-token",
+          "displayTitle": "测试帖子标题",
+          "user": {
+            "nickName": "测试用户",
+            "userId": "000000000000000000000002",
+            "nickname": "测试用户"
+          },
+          "interactInfo": {
+            "liked": false,
+            "likedCount": "103",
+            "sticky": false
+          },
+          "time": 1779254410000
+        },
+        "index": 2,
+        "exposed": true,
+        "ssrRendered": true,
+        "xsecToken": "test-token"
+      },
+      {
+        "id": "000000000000000000000005",
+        "noteCard": {
+          "type": "normal",
+          "user": {
+            "userId": "000000000000000000000002",
+            "nickname": "测试用户",
+            "nickName": "测试用户"
+          },
+          "interactInfo": {
+            "liked": false,
+            "likedCount": "34",
+            "sticky": false
+          },
+          "noteId": "000000000000000000000005",
+          "xsecToken": "test-token",
+          "displayTitle": "测试帖子标题",
+          "time": 1749133406000
+        },
+        "index": 3,
+        "exposed": true,
+        "ssrRendered": true,
+        "xsecToken": "test-token"
+      },
+      {
+        "id": "000000000000000000000006",
+        "noteCard": {
+          "time": 1748950261000,
+          "type": "normal",
+          "interactInfo": {
+            "liked": false,
+            "likedCount": "4",
+            "sticky": false
+          },
+          "noteId": "000000000000000000000006",
+          "xsecToken": "test-token",
+          "displayTitle": "测试帖子标题",
+          "user": {
+            "nickName": "测试用户",
+            "userId": "000000000000000000000002",
+            "nickname": "测试用户"
+          }
+        },
+        "index": 4,
+        "exposed": true,
+        "ssrRendered": true,
+        "xsecToken": "test-token"
+      },
+      {
+        "id": "000000000000000000000007",
+        "noteCard": {
+          "xsecToken": "test-token",
+          "type": "normal",
+          "displayTitle": "测试帖子标题",
+          "user": {
+            "nickName": "测试用户",
+            "userId": "000000000000000000000002",
+            "nickname": "测试用户"
+          },
+          "interactInfo": {
+            "liked": false,
+            "likedCount": "35",
+            "sticky": false
+          },
+          "noteId": "000000000000000000000007",
+          "time": 1735694323000
+        },
+        "index": 5,
+        "exposed": false,
+        "ssrRendered": true,
+        "xsecToken": "test-token"
+      },
+      {
+        "id": "000000000000000000000008",
+        "noteCard": {
+          "displayTitle": "测试帖子标题",
+          "xsecToken": "test-token",
+          "type": "normal",
+          "user": {
+            "nickName": "测试用户",
+            "userId": "000000000000000000000002",
+            "nickname": "测试用户"
+          },
+          "interactInfo": {
+            "liked": false,
+            "likedCount": "30",
+            "sticky": false
+          },
+          "noteId": "000000000000000000000008",
+          "time": 1732449936000
+        },
+        "index": 6,
+        "exposed": false,
+        "ssrRendered": true,
+        "xsecToken": "test-token"
+      },
+      {
+        "id": "000000000000000000000009",
+        "noteCard": {
+          "type": "normal",
+          "interactInfo": {
+            "liked": false,
+            "likedCount": "67",
+            "sticky": false
+          },
+          "noteId": "000000000000000000000009",
+          "displayTitle": "测试帖子标题",
+          "user": {
+            "nickName": "测试用户",
+            "userId": "000000000000000000000002",
+            "nickname": "测试用户"
+          },
+          "time": 1730512740000,
+          "xsecToken": "test-token"
+        },
+        "index": 7,
+        "exposed": false,
+        "ssrRendered": true,
+        "xsecToken": "test-token"
+      }
+    ],
+    [],
+    [],
+    [],
+    []
+  ],
+  "tagsText": [
+    ""
+  ]
+}
