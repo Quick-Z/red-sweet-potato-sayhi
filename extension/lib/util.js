@@ -92,7 +92,6 @@ const DEFAULT_SETTINGS = {
     screen: { baseUrl: "https://api.deepseek.com/v1", apiKey: "", model: "deepseek-flash", jsonMode: true },
     chat: { baseUrl: "", apiKey: "", model: "", jsonMode: true },
     timeoutSec: 180,
-    temperature: 0.3,
     thinking: false
   },
   feishu: {
@@ -218,7 +217,6 @@ function normalizeSettings(s = {}) {
       screen: normAi(ai.screen),
       chat: normAi(ai.chat),
       timeoutSec: int(ai.timeoutSec, D.ai.timeoutSec, 20, 900),
-      temperature: num(ai.temperature, D.ai.temperature, 0, 1.5),
       thinking: bool(ai.thinking, D.ai.thinking)
     },
     feishu: {

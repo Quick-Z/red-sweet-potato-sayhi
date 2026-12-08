@@ -63,6 +63,7 @@ test("流式调用、JSON 模式不支持时自动去掉、key 错误", async ()
   assert.deepEqual(out, { ok: true });
   assert.equal(calls.length, 2);
   assert.equal(calls[0].auth, "Bearer k");
+  assert.equal(calls[0].body.temperature, void 0);
   assert.equal(calls[1].body.response_format, void 0);
   await assert.rejects(chat({ baseUrl: "http://x/v1", model: "m" }, [], { fetchImpl: async () => new Response("bad key", { status: 401 }) }), (e) => e.kind === "auth");
   await assert.rejects(chat({ baseUrl: "", model: "" }, []), (e) => e.kind === "config");

@@ -950,7 +950,6 @@ async function runExample(pos, url, gen) {
 function aiJSON(cfg, messages, settings) {
   return chatJSON(cfg, messages, {
     timeoutMs: settings.ai.timeoutSec * 1e3,
-    temperature: settings.ai.temperature,
     thinking: !!settings.ai.thinking,
     keepAlive: () => {
       beat();

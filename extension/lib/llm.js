@@ -92,10 +92,10 @@ function stripImages(messages) {
   return (messages || []).map((m) => Array.isArray(m && m.content) ? { ...m, content: m.content.filter((p) => p && p.type === "text").map((p) => p.text).join("\n") } : m);
 }
 async function chat(cfg, messages, opts = {}) {
-  const { timeoutMs = 18e4, keepAlive, temperature = 0.3, json = false, thinking = false, fetchImpl = globalThis.fetch } = opts;
+  const { timeoutMs = 18e4, keepAlive, json = false, thinking = false, fetchImpl = globalThis.fetch } = opts;
   const url = endpointOf(cfg && cfg.baseUrl);
   if (!url || !cfg.model) throw new AiError("还没有配置 AI 接口（地址和模型）", "config");
-  const body = { model: cfg.model, messages, temperature, stream: true };
+  const body = { model: cfg.model, messages, stream: true };
   if (json && cfg.jsonMode !== false) body.response_format = { type: "json_object" };
   const think = thinkingParam(cfg, thinking);
   if (think) body.thinking = think;
