@@ -146,6 +146,8 @@
     <div class="head"><h2>① 你想找谁、想说什么</h2><span id="needTag"></span></div>
     <div class="sub">用一句话说明你想找谁、想聊什么。</div>
     <textarea data-k="pos.prompt" rows="6" placeholder="例：找会做独立站的设计师，简单打个招呼，不要介绍工作。"></textarea>
+    <div class="hint">小红书红线（微信号、电话、邮箱、链接、二维码、招聘等）已内置，优先级高于需求；AI 不会照发这些内容。</div>
+    <div class="hint warn" id="promptRiskTip" hidden></div>
     <div id="promptChangeTip" class="banner" style="margin-top:8px" hidden></div>
 
     <div class="kw-box" id="kwBox">
@@ -183,6 +185,7 @@
         <summary>评论规则</summary>
         <div class="hint">合适的人先评论，等对方互动 2 回或满 1 天，AI 再判断要不要私信。评论公开可见；不提招聘、不留联系方式。</div>
       </details>
+      <div class="hint warn" id="noviceGreetNote" hidden>新手保护模式不会自动私信；关闭保护模式后再打开私信。</div>
       <div class="hint warn" id="reviewNote" hidden>旧设置里的「私信先让你审核」还没做好；打开私信并保存后就是自动打招呼。</div>
       <div class="hint" id="noAiNote" hidden></div>
       <div class="hint warn" id="commentNoteWarn" hidden>评论要先读帖子正文：请打开「找人方式 → 判断前先读帖子正文」。</div>
@@ -218,6 +221,23 @@
       <h2>③ 每天的上限和节奏</h2>
       <span class="spacer"></span>
       <button id="restorePace" class="small" title="把本页的每日上限和操作节奏恢复成推荐值（不会改工作时间）">恢复推荐值</button>
+    </div>
+
+    <div class="settings-group" id="noviceGroup">
+      <h3>新手保护模式</h3>
+      <div class="setting wide">
+        <div class="setting-main">
+          <div class="setting-name">开启新手保护</div>
+          <div class="setting-desc">适合刚注册的新号：只浏览、少量点赞和评论，不自动私信；能降低操作风险，不保证不被限制</div>
+        </div>
+        <div class="setting-value">
+          <label class="switch"><input type="checkbox" data-k="novice.enabled" aria-label="新手保护模式"><span>开启</span></label>
+        </div>
+      </div>
+      <div class="row">
+        <span class="hint" id="noviceHint" style="flex:1;min-width:0"></span>
+        <button id="noviceApply" class="small">套用新手推荐值</button>
+      </div>
     </div>
 
     <div class="settings-group">

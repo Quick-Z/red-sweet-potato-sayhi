@@ -17,7 +17,7 @@ import {
   pageReadChat,
   pageSendChat
 } from "./lib/page.js";
-import { sleep, randInt, today, clip, DEFAULT_SETTINGS, normalizeSettings, aiReady, aiUsable, feishuReady, configProblem } from "./lib/util.js";
+import { sleep, randInt, today, clip, DEFAULT_SETTINGS, normalizeSettings, novicePreset, aiReady, aiUsable, feishuReady, configProblem } from "./lib/util.js";
 import { candidatesCSV, textDataUrl } from "./lib/export.js";
 import {
   inWorkHours,
@@ -40,6 +40,7 @@ import {
   warmDue,
   newInteractions,
   interactionCount,
+  contactTokens,
   NOTICE_EVERY_MIN,
   NOTICE_TRACK_DAYS,
   nextWorkStart,
@@ -159,7 +160,8 @@ async function setRunner(patch) {
 }
 async function getSettings() {
   const { settings } = await chrome.storage.local.get("settings");
-  return normalizeSettings({ ...DEFAULT_SETTINGS, ...settings || {} });
+  if (!settings) return normalizeSettings(novicePreset(DEFAULT_SETTINGS));
+  return normalizeSettings({ ...DEFAULT_SETTINGS, ...settings });
 }
 const isActive = (r) => r.running && !r.paused;
 async function getCounters(day = today()) {
@@ -489,7 +491,9 @@ async function idleWakeAt(settings) {
   const enabled = new Set(settings.positions.filter((p) => p.enabled).map((p) => p.id));
   const all = (await db.all("candidates")).filter((x) => enabled.has(x.positionId));
   const wh = settings.workHours;
-  const workAt = inWorkHours(new Date(now), wh) ? now : nextWorkStart(new Date(now), wh).getTime();
+  const inHours = inWorkHours(new Date(now), wh);
+  const workAt = inHours ? now : nextWorkStart(new Date(now), wh).getTime();
+  if (settings.novice.enabled && !inHours) return Math.max(now + 15e3, workAt);
   const times = [now + IDLE_RECHECK_MS];
   const add = (t) => {
     const x = Math.max(t || 0, workAt);
@@ -559,6 +563,9 @@ async function pickTask(settings) {
   const greetLeft = quotaLeft("greet", c, settings);
   const replyLeft = quotaLeft("reply", c, settings);
   const workNow = inWorkHours(new Date(), settings.workHours);
+  if (settings.novice.enabled && !workNow) {
+    return { idle: `新手保护模式：只在 ${settings.workHours.start}–${settings.workHours.end} 浏览、点赞和评论，到时间再继续` };
+  }
   const greetOn = settings.mode === "auto";
   const messaging = greetOn && aiOn && workNow;
   const likeOn = settings.like.enabled && aiOn && workNow && quotaLeft("like", c, settings) > 0 && (c.likeFailStreak || 0) < LIKE_FAIL_STOP;
@@ -1036,6 +1043,14 @@ async function rememberAvatar(c, url) {
 }
 const stripEmoji = (s) => String(s || "").replace(/\[[^\[\]\s]{1,8}R\]/g, "");
 const chatCfg = (settings) => aiReady(settings.ai.chat) ? settings.ai.chat : settings.ai.screen;
+function hardBanned(settings, ...texts) {
+  const out = [...(settings.bannedWords || [])];
+  for (const text of texts) {
+    if (!text) continue;
+    out.push(...contactTokens(Array.isArray(text) ? text.join("\n") : String(text)));
+  }
+  return [...new Set(out.filter(Boolean))];
+}
 const replyDelayMs = (settings) => randInt(settings.replyDelay.min, settings.replyDelay.max) * 6e4;
 async function markNeedsHuman(cand, reason, patch = {}) {
   const fresh = await db.get("candidates", cand.userId);
@@ -1183,14 +1198,15 @@ async function sendChatText(cand, text, kind, tabId, settings, gen) {
 async function generateOpener(pos, cand, settings) {
   const ps = await getPosState(pos.id);
   const recent = ps.recentOpeners || [];
-  let out = normalizeOpener(await aiJSON(chatCfg(settings), openerMessages(pos, cand, Object.values(ps.examples), recent, settings.bannedWords), settings), recent);
-  let chk = checkOutbound(out.message, { kind: "opener", bannedWords: settings.bannedWords });
+  const banned = hardBanned(settings, pos.prompt, cand.profile && cand.profile.desc, cand.sourceNote && cand.sourceNote.desc, recent);
+  let out = normalizeOpener(await aiJSON(chatCfg(settings), openerMessages(pos, cand, Object.values(ps.examples), recent, banned), settings), recent);
+  let chk = checkOutbound(out.message, { kind: "opener", bannedWords: banned });
   if (!chk.ok) {
     await log("ai", cand.nickname, "opener_reject", chk.problems.join("；"));
-    const messages = openerMessages(pos, cand, Object.values(ps.examples), recent, settings.bannedWords);
+    const messages = openerMessages(pos, cand, Object.values(ps.examples), recent, banned);
     messages.push({ role: "user", content: `上一条开场白不能发：${chk.problems.join("；")}。请重写一句符合要求的开场白，只输出 JSON。` });
     out = normalizeOpener(await aiJSON(chatCfg(settings), messages, settings), recent);
-    chk = checkOutbound(out.message, { kind: "opener", bannedWords: settings.bannedWords });
+    chk = checkOutbound(out.message, { kind: "opener", bannedWords: banned });
   }
   return { text: out.message, problems: chk.problems };
 }
@@ -1334,19 +1350,20 @@ async function commentOnce(pos, cand, settings, gen) {
   const others = d.comments.flatMap((x) => [x.content, ...(x.subs || []).map((y) => y.content)]).filter(Boolean);
   const ps = await getPosState(pos.id);
   const recent = ps.recentComments || [];
+  const banned = hardBanned(settings, pos.prompt, d.note.title, d.note.desc, d.note.tags, others, recent);
   await setRunner({ phase: "ai", phaseInfo: `想给 ${cand.nickname} 的帖子写什么评论`, nextAt: 0 });
   let out;
   let problems = [];
   try {
-    const messages = commentMessages(pos, d.note, options, { recent, extraBanned: settings.bannedWords });
+    const messages = commentMessages(pos, d.note, options, { recent, extraBanned: banned });
     out = normalizeComment(await aiJSON(chatCfg(settings), messages, settings), options.length);
     if (out.action !== "skip") {
-      let chk = checkOutbound(out.text, { kind: "comment", bannedWords: settings.bannedWords, recent, others });
+      let chk = checkOutbound(out.text, { kind: "comment", bannedWords: banned, recent, others });
       if (!chk.ok) {
         await log("ai", cand.nickname, "comment_reject", chk.problems.join("；"));
         messages.push({ role: "user", content: `上一条评论不能发：${chk.problems.join("；")}。请重写一条符合要求的，或者 action 填 skip。只输出 JSON。` });
         out = normalizeComment(await aiJSON(chatCfg(settings), messages, settings), options.length);
-        chk = out.action === "skip" ? { ok: true, problems: [] } : checkOutbound(out.text, { kind: "comment", bannedWords: settings.bannedWords, recent, others });
+        chk = out.action === "skip" ? { ok: true, problems: [] } : checkOutbound(out.text, { kind: "comment", bannedWords: banned, recent, others });
       }
       problems = chk.problems;
     }
@@ -1738,16 +1755,17 @@ async function writeDraft(cand, settings, { note = "" } = {}) {
   try {
     const pos = positionOf(c0, settings);
     const msgs = (await db.byIndex("messages", "userId", c0.userId)).filter((m) => !(m.direction === "out" && m.sendState === "failed")).sort((a, b) => (a.id || 0) - (b.id || 0));
+    const banned = hardBanned(settings, pos.prompt, c0.profile && c0.profile.desc, c0.sourceNote && c0.sourceNote.desc, msgs.map((m) => m && m.text));
     const build = (feedback) => {
-      const ms = draftMessages(pos, c0, msgs, settings.bannedWords);
+      const ms = draftMessages(pos, c0, msgs, banned);
       if (feedback) ms.push({ role: "user", content: `上一条不能发：${feedback}。请重写，只输出 JSON。` });
       return ms;
     };
     let out = normalizeDraft(await aiJSON(chatCfg(settings), build(), settings));
-    let chk = checkOutbound(out.message, { kind: "reply", bannedWords: settings.bannedWords });
+    let chk = checkOutbound(out.message, { kind: "reply", bannedWords: banned });
     if (!chk.ok) {
       out = normalizeDraft(await aiJSON(chatCfg(settings), build(chk.problems.join("；")), settings));
-      chk = checkOutbound(out.message, { kind: "reply", bannedWords: settings.bannedWords });
+      chk = checkOutbound(out.message, { kind: "reply", bannedWords: banned });
     }
     const warn = chk.ok ? "" : `这一条里有不能发的内容（${chk.problems.join("；")}），发之前要改掉`;
     const last = msgs[msgs.length - 1];
@@ -1774,7 +1792,9 @@ async function runManualSend(cand, settings, gen) {
   const gate = canManualSend(sync.all);
   if (!gate.ok) return fail("send_failed", gate.why);
   if (quotaLeft("reply", await getCounters(), settings) <= 0) return fail("send_failed", `今天给联系人的私信到上限了（${settings.limits.replyPerDay} 条），没有发`);
-  const chk = checkOutbound(d.text, { kind: "reply", bannedWords: settings.bannedWords });
+  const pos = positionOf(cand, settings);
+  const banned = hardBanned(settings, pos.prompt, cand.profile && cand.profile.desc, cand.sourceNote && cand.sourceNote.desc, sync.all.map((m) => m && m.text), d.text);
+  const chk = checkOutbound(d.text, { kind: "reply", bannedWords: banned });
   if (!chk.ok) return fail("send_failed", `这条不能发：${chk.problems.join("；")}`);
   const sent = await sendChatText(cand, d.text, "manual", r.tabId, settings, gen);
   if (sent.skipped) return fail("send_failed", `没有发：${sent.skipped}`);
@@ -1854,9 +1874,11 @@ async function requestSend(userId, text) {
   if (c.status === "do_not_contact") throw new Error("他已经设为「不再联系」，不能发");
   if (c.draft && c.draft.state === "sending") throw new Error("上一条还在发，等一下");
   const settings = await getSettings();
-  const chk = checkOutbound(t, { kind: "reply", bannedWords: settings.bannedWords });
-  if (!chk.ok) throw new Error(`这条不能发：${chk.problems.join("；")}。改一下再发`);
   const msgs = (await db.byIndex("messages", "userId", userId)).sort((a, b) => (a.id || 0) - (b.id || 0));
+  const pos = positionOf(c, settings);
+  const banned = hardBanned(settings, pos.prompt, c.profile && c.profile.desc, c.sourceNote && c.sourceNote.desc, msgs.map((m) => m && m.text), t);
+  const chk = checkOutbound(t, { kind: "reply", bannedWords: banned });
+  if (!chk.ok) throw new Error(`这条不能发：${chk.problems.join("；")}。改一下再发`);
   const gate = canManualSend(msgs);
   if (!gate.ok) throw new Error(gate.why);
   const counters = await getCounters();
@@ -1955,18 +1977,19 @@ async function applyChatSync(cand, sync, settings) {
 }
 async function generateReply(pos, cand, history, round, settings) {
   if (cand.promptSnap && cand.promptSnap !== pos.prompt) pos = { ...pos, prompt: cand.promptSnap };
+  const banned = hardBanned(settings, pos.prompt, cand.profile && cand.profile.desc, cand.sourceNote && cand.sourceNote.desc, (history || []).map((m) => m && m.text));
   const build = (feedback) => {
-    const messages = replyMessages(pos, cand, history, round, settings.maxAiRounds, String(settings.handoffRules || "").split("\n").filter(Boolean), settings.bannedWords);
+    const messages = replyMessages(pos, cand, history, round, settings.maxAiRounds, String(settings.handoffRules || "").split("\n").filter(Boolean), banned);
     if (feedback) messages.push({ role: "user", content: `上一条回复不能发：${feedback}。请重写，只输出 JSON。` });
     return messages;
   };
   let out = normalizeReply(await aiJSON(chatCfg(settings), build(""), settings));
   if (!out.message || out.handoff) return out;
-  let chk = checkOutbound(out.message, { kind: "reply", bannedWords: settings.bannedWords });
+  let chk = checkOutbound(out.message, { kind: "reply", bannedWords: banned });
   if (!chk.ok) {
     await log("ai", cand.nickname, "reply_reject", chk.problems.join("；"));
     out = normalizeReply(await aiJSON(chatCfg(settings), build(chk.problems.join("；")), settings));
-    chk = checkOutbound(out.message || "", { kind: "reply", bannedWords: settings.bannedWords });
+    chk = checkOutbound(out.message || "", { kind: "reply", bannedWords: banned });
     if (!chk.ok) return { ...out, message: null, handoff: true, handoffReason: "回复没过规则检查：" + chk.problems.join("；") };
   }
   return out;
@@ -2396,6 +2419,7 @@ async function statusSnapshot() {
     runner: { ...runner, pumping },
     limits: settings.limits,
     mode: settings.mode,
+    novice: settings.novice.enabled,
     switches: { greet: settings.mode === "auto", like: settings.like.enabled, comment: settings.comment.enabled },
     positions: settings.positions.map((p) => ({ id: p.id, name: p.name, enabled: p.enabled })),
     configProblem: configProblem(settings),
@@ -2713,6 +2737,7 @@ async function handle(msg) {
     }
     case "setSwitches": {
       const s = await getSettings();
+      if (msg.greet === true && s.novice.enabled) throw new Error("新手保护模式下不会自动私信，请先在设置里关闭新手保护模式");
       const names = [];
       if (typeof msg.greet === "boolean") {
         s.mode = msg.greet ? "auto" : "screen_only";

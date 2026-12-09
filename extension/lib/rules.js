@@ -113,20 +113,52 @@ const LENGTH = {
   reply: { min: 1, max: 300 },
   comment: { min: 12, max: 60 }
 };
+const RISK_ZERO_WIDTH = /[\u200b-\u200f\u202a-\u202e\u2060\ufeff]/g;
+function normalizeRiskText(text) {
+  return String(text ?? "").normalize("NFKC").replace(RISK_ZERO_WIDTH, "").toLowerCase();
+}
+function compactRiskText(text) {
+  return normalizeRiskText(text).replace(/[\s\p{P}\p{S}_]+/gu, "");
+}
 const CONTACT_PATTERNS = [
-  [/微信|威信|薇信|徽信|v信|vx|wx|weixin|wechat|绿泡泡|卫星号|绿色软件|加v|\+v|v我|加薇|加威/i, "提到了微信"],
-  [/加我|加个好友|加好友|私聊我|私我|私信我|戳我|滴滴我|dd我|看主页|主页有/i, "让对方加好友或私下联系"],
-  [/联系方式|留个联系|怎么联系/, "提到了联系方式"],
-  [/电话|手机号|致电|call\s*me|📞|☎/i, "提到了电话"],
-  [/qq|扣扣|企鹅号/i, "提到了 QQ"],
+  [/微信|威信|薇信|徽信|v信|vx|wx|weixin|wechat|绿泡泡|加泡泡|卫星|绿色软件|加v|加个v|加薇|加威|v我|\+v|＋v/i, "提到了微信"],
+  [/^\s*v\s*$/i, "提到了微信"],
+  [/[：:]\s*v[a-z0-9_-]{4,}|v[：:=\s]+[a-z0-9_-]{4,}|^v[a-z0-9_-]{5,}$|v(?:号|信号|是|为)[a-z0-9_-]{4,}/i, "疑似微信号"],
+  [/薇[a-z0-9_-]{4,}|威[a-z0-9_-]{4,}/i, "疑似微信号"],
+  [/二维码|扫码|公众号|小程序|钉钉|飞书|抖音|快手|闲鱼|淘宝|拼多多|京东|知乎|豆瓣|b站|哔哩|微博|whatsapp|telegram|instagram|facebook|twitter|tiktok|reddit|\b(?:ins|ig|fb|tg|discord|skype)\b/i, "引导到站外或提到其他平台"],
+  [/我们网站|我的网站|公司网站|看网站|看看网站|打开网站|去网站|进网站|上网站|访问网站|逛逛网站|登录网站|网站(上有|里有|里|上|链接|地址|发你|了解|看看|访问|逛|下单|购买|付款|支付|咨询|沟通|详聊|聊|注册|登录)|独立站(发你|链接|地址|下单|购买|咨询)|发个?链接|看链接|打开链接|点链接|链接发你|链接给我|链接在|主页链接|后台截图|看后台|后台数据|中转页|追踪参数|落地页/i, "提到站外网站或导流"],
+  [/加我|加个好友|加好友|私聊我|私我|私信我|戳我|滴滴我|dd我|看主页|主页有|我主页|主页看|主页链接/i, "让对方加好友或私下联系"],
+  [/联系方式|留个联系|怎么联系|联系我|联系他/i, "提到了联系方式"],
+  [/电话|手机号|手机号码|致电|call\s*me|📞|☎/i, "提到了电话"],
+  [/qq|扣扣|企鹅号|企鹅[a-z0-9_-]{4,}/i, "提到了 QQ"],
   [/邮箱|e-?mail|@[a-z0-9-]+\.[a-z]{2,}/i, "提到了邮箱"],
-  [/https?:|www\.|\.(com|cn|net|org|top|cc|io|me|vip)\b/i, "包含链接"],
-  [/二维码|扫码|公众号|小程序|钉钉|飞书|抖音|快手|闲鱼|淘宝|拼多多|京东|知乎|豆瓣|b站|哔哩|微博/i, "引导到站外或提到其他平台"],
-  [/加群|拉群|进群|拉你进|粉丝群|群聊/, "拉群"],
-  [/兼职|日结|赚钱|返现|返利|佣金|刷单|免费领|加盟|代理|优惠券|副业|躺赚|日入|月入|私域|引流/, "营销或诱导用语"],
-  [/求关注|互粉|互关|点赞关注/, "求关注、求互动"],
-  [/贷款|借钱|博彩|赌博/, "金融或违法违规用语"]
+  [/https?:|www\.|\.(com|cn|net|org|top|cc|io|me|vip)\b|[a-z0-9-]+\s*(?:点|dot)\s*(?:com|cn|net|org|top|cc|io|me|vip)\b/i, "包含链接"],
+  [/加群|拉群|进群|拉你进|粉丝群|群聊|群号/i, "拉群"],
+  [/兼职|日结|赚钱|返现|返利|佣金|刷单|免费领|加盟|代理|优惠券|副业|躺赚|日入|月入|私域|引流/i, "营销或诱导用语"],
+  [/求关注|互粉|互关|点赞关注/i, "求关注、求互动"],
+  [/贷款|借钱|博彩|赌博/i, "金融或违法违规用语"]
 ];
+const TOKEN_STOP = new Set(["http", "https", "www", "com", "cn", "net", "org", "vx", "wx", "qq", "v", "wechat", "weixin", "email", "mail", "tel", "phone"]);
+function contactTokens(text) {
+  const raw = normalizeRiskText(text);
+  const compact = compactRiskText(text);
+  const out = new Set();
+  const add = (v) => {
+    const x = String(v || "").replace(/^[\s:：=\-号是为]+|[\s:：=\-号是为]+$/g, "");
+    if (x.length >= 4 && x.length <= 40 && /[a-z0-9]/i.test(x) && !TOKEN_STOP.has(x.toLowerCase())) out.add(x);
+  };
+  const re = /(?:微信|威信|薇信|v信|vx|wx|weixin|wechat|绿泡泡|加泡泡|卫星|绿色软件|qq|扣扣|企鹅号?|薇|威|v号|v信号|手机号?|电话|邮箱|e-?mail)\s*(?:号|是|为)?\s*[：:=\-]?\s*([a-z0-9][a-z0-9_.-]{3,})/gi;
+  for (const m of raw.matchAll(re)) add(m[1]);
+  const re2 = /(?:微信|威信|薇信|v信|vx|wx|weixin|wechat|绿泡泡|加泡泡|卫星|绿色软件|qq|扣扣|企鹅号?|薇|威|v号|v信号|手机号?|电话|邮箱|email)(?:号|是|为)?([a-z0-9][a-z0-9_.-]{3,})/gi;
+  for (const m of compact.matchAll(re2)) add(m[1]);
+  const vre = /(?:加个?|\+|＋)\s*v\s*(?:号|信号|是|为)?\s*[：:=\-]?\s*([a-z0-9][a-z0-9_.-]{3,})|(?:^|[\s，。；、:：])(?:v|V)\s*(?:号|信号|是|为|：|:|=)\s*([a-z0-9][a-z0-9_.-]{3,})/gi;
+  for (const m of raw.matchAll(vre)) add(m[1] || m[2]);
+  const vspace = /(?:^|[^\w])(?:v|V)\s+([a-z0-9][a-z0-9_.-]{3,})/gi;
+  for (const m of raw.matchAll(vspace)) add(m[1]);
+  const vre2 = /(?:加个?|\+|＋)v(?:号|信号|是|为)?([a-z0-9][a-z0-9_.-]{3,})|^v(?:号|信号|是|为)?([a-z0-9][a-z0-9_.-]{3,})/gi;
+  for (const m of compact.matchAll(vre2)) add(m[1] || m[2]);
+  return [...out];
+}
 const LONG_DIGITS = /\d(?:[\s\-.·_]*\d){6,}/;
 const LONG_CN_DIGITS = /[零〇一二三四五六七八九壹贰叁肆伍陆柒捌玖幺两](?:[\s\-]*[零〇一二三四五六七八九壹贰叁肆伍陆柒捌玖幺两]){6,}/;
 const COMMENT_PATTERNS = [
@@ -155,21 +187,44 @@ function similarity(a, b) {
   for (const g of x) if (y.has(g)) both++;
   return both / (x.size + y.size - both);
 }
+const RECRUIT_HINT = /招聘|招人|在招|急招|招募|岗位|职位|入职|面试|简历|内推|薪资|工资|待遇|底薪|五险|猎头|\bhr\b|应聘|求职|工作机会|欢迎加入|offer/i;
+function redlineHits(text) {
+  const t = String(text ?? "");
+  const compact = compactRiskText(t);
+  const out = [];
+  const seen = new Set();
+  for (const [re, why] of CONTACT_PATTERNS) {
+    const m = t.match(re) || compact.match(re);
+    if (m && !seen.has(why)) {
+      seen.add(why);
+      out.push({ why, word: m[0].trim() });
+    }
+  }
+  const rm = t.match(RECRUIT_HINT) || compact.match(RECRUIT_HINT);
+  if (rm && !seen.has("提到招聘")) out.push({ why: "提到招聘", word: rm[0].trim() });
+  return out;
+}
 function checkOutbound(text, { kind = "reply", bannedWords = [], recent = [], others = [] } = {}) {
   const problems = [];
   const t = String(text ?? "").trim();
+  const norm = normalizeRiskText(t);
+  const compact = compactRiskText(t);
   const len = [...t].length;
   const lim = LENGTH[kind] || LENGTH.reply;
   if (!t) problems.push("内容为空");
   else if (len < lim.min) problems.push(`太短（${len} 字，至少 ${lim.min} 字）`);
   if (len > lim.max) problems.push(`太长（${len} 字，最多 ${lim.max} 字）`);
   const hit = (re, why) => {
-    const m = t.match(re);
+    const m = t.match(re) || compact.match(re);
     if (m) problems.push(`${why}（「${m[0].trim()}」）`);
   };
   for (const [re, why] of CONTACT_PATTERNS) hit(re, why);
-  if (LONG_DIGITS.test(t) || LONG_CN_DIGITS.test(t)) problems.push("包含 7 位以上的连续数字");
-  for (const w of bannedWords) if (w && t.toLowerCase().includes(String(w).toLowerCase())) problems.push(`包含禁用词「${w}」`);
+  if (LONG_DIGITS.test(t) || LONG_DIGITS.test(compact) || LONG_CN_DIGITS.test(t) || LONG_CN_DIGITS.test(compact)) problems.push("包含 7 位以上的连续数字");
+  for (const w of bannedWords) {
+    const word = normalizeRiskText(w);
+    const packed = compactRiskText(w);
+    if (word && (norm.includes(word) || (packed && compact.includes(packed)))) problems.push(`包含禁用词「${w}」`);
+  }
   if (kind === "comment") {
     for (const [re, why] of COMMENT_PATTERNS) hit(re, why);
     if (recent.some((x) => similarity(t, x) > 0.5)) problems.push("和最近写过的评论太像");
@@ -205,6 +260,7 @@ export {
   canManualSend,
   canSendOpener,
   checkOutbound,
+  contactTokens,
   commentPick,
   commentSent,
   dmGate,
@@ -218,6 +274,7 @@ export {
   nextWorkStart,
   noticeKind,
   quotaLeft,
+  redlineHits,
   replyOptions,
   similarity,
   warmDue

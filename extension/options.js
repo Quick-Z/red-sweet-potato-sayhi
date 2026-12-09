@@ -9,10 +9,12 @@ import {
   aiUsable,
   feishuReady,
   normalizeSettings,
+  novicePreset,
   DEFAULT_SETTINGS,
   normTime
 } from "./lib/util.js";
 import { rawMsg, stripRaw, aiErrText, fsText, fsErrText } from "./lib/humanize.js";
+import { redlineHits } from "./lib/rules.js";
 import { openConsole } from "./lib/nav.js";
 import { CLEAN_ITEMS } from "./lib/clean.js";
 const $ = (id) => document.getElementById(id);
@@ -64,7 +66,7 @@ function fill(s) {
   const v = view(s);
   for (const el of fields) setEl(el, getPath(v, el.dataset.k));
   $("allDay").checked = normTime(s.workHours.start) === normTime(s.workHours.end);
-  $("greetSwitch").checked = s.mode === "auto";
+  $("greetSwitch").checked = s.mode === "auto" && !(s.novice && s.novice.enabled);
   greetTouched = false;
   $("aiPreset").value = presetOf(s.ai.screen);
   if (s.feishu.appId || s.feishu.baseUrl) $("feishuBox").open = true;
@@ -81,7 +83,8 @@ function collect() {
     v.feishu.appToken = b.appToken;
     v.feishu.tableId = b.tableId;
   }
-  if (greetTouched || loaded.mode !== "review") v.mode = $("greetSwitch").checked ? "auto" : "screen_only";
+  if (v.novice && v.novice.enabled) v.mode = "screen_only";
+  else if (greetTouched || loaded.mode !== "review") v.mode = $("greetSwitch").checked ? "auto" : "screen_only";
   const pos = v.pos;
   delete v.pos;
   v.positions = [pos, ...(loaded.positions || []).slice(1)];
@@ -110,7 +113,19 @@ const show = (id, on) => {
 function refreshUi() {
   if (!loaded) return;
   const n = normalizeSettings(collect());
+  const noviceOn = !!n.novice.enabled;
+  $("greetSwitch").disabled = noviceOn;
+  $("allDay").disabled = noviceOn;
+  show("noviceGreetNote", noviceOn);
+  $("noviceHint").textContent = noviceOn
+    ? `已开启：每天点赞 ${n.limits.likePerDay} 次、评论 ${n.limits.commentPerDay} 条、看主页 ${n.limits.profilePerDay} 个、搜索 ${n.limits.searchPerDay} 次；不自动私信，联系人私信额度是 ${n.limits.replyPerDay}，想手动回复可以调高。`
+    : "开启后会自动套用保守额度；关闭后会恢复普通私信额度，但默认仍是「只搜索筛选」，要自动私信需另外打开私信。";
   const pos = n.positions[0] || {};
+  const risk = redlineHits(pos.prompt || "");
+  const riskWords = [...new Set(risk.map((x) => x.word).filter(Boolean))].slice(0, 4);
+  const riskTip = $("promptRiskTip");
+  riskTip.hidden = !riskWords.length;
+  riskTip.textContent = riskWords.length ? `需求里有小红书高风险词：${riskWords.join("、")}。AI 不会照发这些内容，会改写或转人工。` : "";
   const before = ((loaded.positions || [])[0] || {}).prompt || "";
   const changed = !!before.trim() && (pos.prompt || "").trim() !== before.trim();
   const tip = $("promptChangeTip");
@@ -193,7 +208,9 @@ function refreshUi() {
   show("commentWarn", Number(field("limits.commentPerDay").value) > 10);
   const allDay = $("allDay").checked;
   show("hoursLine", !allDay);
-  $("hoursHint").textContent = allDay ? "24 小时都在找人、打招呼、回复、点赞、评论。" : "找人 24 小时都做；发消息、点赞、评论只在上面时间做。";
+  $("hoursHint").textContent = noviceOn
+    ? "新手保护模式：浏览、点赞、评论都只在上面时间做，晚上不活动。"
+    : allDay ? "24 小时都在找人、打招呼、回复、点赞、评论。" : "找人 24 小时都做；发消息、点赞、评论只在上面时间做。";
   show("delayWarn", field("pace.opDelayMin").value !== "" && Number(field("pace.opDelayMin").value) < 20);
   show("posOffWarn", !pos.enabled);
   const url = field("feishu.baseUrl").value.trim();
@@ -219,6 +236,27 @@ function markDirty() {
   setMsg("muted", "有改动还没保存");
   refreshUi();
 }
+function applyNovicePreset() {
+  const p = novicePreset(loaded || {});
+  for (const k of [
+    "limits.greetPerDay", "limits.replyPerDay", "limits.likePerDay", "limits.commentPerDay",
+    "limits.profilePerDay", "limits.notePerDay", "limits.searchPerDay",
+    "pace.opDelayMin", "pace.opDelayMax", "pace.restEvery", "pace.restMin", "pace.restMax",
+    "workHours.start", "workHours.end", "inboxCheck.start", "inboxCheck.end", "inboxCheck.min", "inboxCheck.max"
+  ]) {
+    const el = field(k);
+    if (el) setEl(el, getPath(p, k));
+  }
+  field("novice.enabled").checked = true;
+  field("like.enabled").checked = true;
+  field("comment.enabled").checked = true;
+  field("search.readSourceNote").checked = true;
+  field("search.prescreen").checked = true;
+  $("greetSwitch").checked = false;
+  $("allDay").checked = false;
+  greetTouched = true;
+  markDirty();
+}
 for (const el of fields) {
   const ev = el.type === "checkbox" || el.type === "radio" || el.tagName === "SELECT" ? "change" : "input";
   el.addEventListener(ev, markDirty);
@@ -238,6 +276,18 @@ $("allDay").addEventListener("change", () => {
   }
   markDirty();
 });
+field("novice.enabled").addEventListener("change", () => {
+  if (field("novice.enabled").checked) {
+    applyNovicePreset();
+    return;
+  }
+  for (const k of ["limits.greetPerDay", "limits.replyPerDay"]) {
+    const el = field(k);
+    if (el && Number(el.value) === 0) setEl(el, getPath(DEFAULT_SETTINGS, k));
+  }
+  markDirty();
+});
+$("noviceApply").onclick = applyNovicePreset;
 window.addEventListener("beforeunload", (e) => {
   if (!dirty) return;
   e.preventDefault();
@@ -399,8 +449,9 @@ const testAi = (which, outId, btn) => runOut(btn, outId, async () => {
 $("testAiScreen").onclick = () => testAi("screen", "aiOut", $("testAiScreen"));
 $("testAiChat").onclick = () => testAi("chat", "aiChatOut", $("testAiChat"));
 $("restorePace").onclick = () => {
+  const base = field("novice.enabled").checked ? novicePreset(DEFAULT_SETTINGS) : DEFAULT_SETTINGS;
   for (const el of $("paceSettings").querySelectorAll("[data-k]")) {
-    const val = getPath(DEFAULT_SETTINGS, el.dataset.k);
+    const val = getPath(base, el.dataset.k);
     if (val !== void 0) setEl(el, val);
   }
   markDirty();

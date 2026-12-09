@@ -259,6 +259,14 @@ test("configProblem：需求停用、配了 AI 没写需求、没配 AI 也没�
   );
   assert.match(configProblem(normalizeSettings({ ai: AI, positions: [pos({ id: "a", prompt: "找设计师", enabled: false }), pos({ id: "b", keywords: ["k"] })] })), /你想找谁/);
 });
+test("新手保护：全新安装默认开启，不能从弹窗开自动私信", async () => {
+  const { settings } = await send({ type: "getSettings" });
+  assert.equal(settings.novice.enabled, true);
+  assert.equal(settings.mode, "screen_only");
+  assert.equal(settings.limits.replyPerDay, 0);
+  const r = await send({ type: "setSwitches", greet: true });
+  assert.match(r.error, /新手保护/);
+});
 const H = "pH";
 const T = Date.now() - 36e5;
 async function seed(c) {

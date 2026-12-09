@@ -49,8 +49,20 @@ function presetOf(cfg) {
 }
 const isLocalUrl = (u) => /^https?:\/\/(localhost|127\.0\.0\.1|\[::1\])(:\d+)?(\/|$)/i.test(String(u || ""));
 const DAILY_MAX = 99999;
+const NOVICE_LIMITS = {
+  greetPerDay: 0,
+  replyPerDay: 0,
+  likePerDay: 5,
+  commentPerDay: 2,
+  profilePerDay: 15,
+  notePerDay: 30,
+  searchPerDay: 5
+};
+const NOVICE_PACE = { opDelayMin: 90, opDelayMax: 240, restEvery: 5, restMin: 15 * 60, restMax: 30 * 60 };
+const NOVICE_HOURS = { start: "10:00", end: "20:00" };
 const DEFAULT_SETTINGS = {
   mode: "auto",
+  novice: { enabled: false },
   company: { name: "", intro: "" },
   maxAiRounds: 3,
   inboxCheck: { start: "09:00", end: "21:00", min: 5, max: 10 },
@@ -108,6 +120,22 @@ const DEFAULT_SETTINGS = {
   local: { enabled: true, folder: "小红助手" },
   positions: [{ ...EXAMPLE_POSITION, id: "default", examples: [], target: 5, enabled: true }]
 };
+function novicePreset(base = DEFAULT_SETTINGS) {
+  const s = base && typeof base === "object" ? base : {};
+  return {
+    ...DEFAULT_SETTINGS,
+    ...s,
+    mode: "screen_only",
+    novice: { enabled: true },
+    like: { ...DEFAULT_SETTINGS.like, ...(s.like || {}), enabled: true },
+    comment: { ...DEFAULT_SETTINGS.comment, ...(s.comment || {}), enabled: true },
+    limits: { ...DEFAULT_SETTINGS.limits, ...(s.limits || {}), ...NOVICE_LIMITS },
+    pace: { ...DEFAULT_SETTINGS.pace, ...(s.pace || {}), ...NOVICE_PACE },
+    workHours: { ...NOVICE_HOURS },
+    inboxCheck: { ...DEFAULT_SETTINGS.inboxCheck, ...(s.inboxCheck || {}), ...NOVICE_HOURS, min: 30, max: 60 },
+    search: { ...DEFAULT_SETTINGS.search, ...(s.search || {}), prescreen: true, readSourceNote: true }
+  };
+}
 const num = (v, d, lo, hi) => {
   const x = Number(v);
   return Number.isFinite(x) ? Math.min(Math.max(x, lo), hi) : d;
@@ -168,6 +196,7 @@ function normalizeSettings(s = {}) {
   const legacyCheck = s.messageCheckMin != null ? int(s.messageCheckMin, 5, 3, 120) : null;
   const out = {
     mode: Object.hasOwn(MODES, s.mode) ? s.mode : D.mode,
+    novice: { enabled: bool(s.novice && s.novice.enabled, D.novice.enabled) },
     company: { name: str(s.company?.name, "", 100).trim(), intro: str(s.company?.intro, "", 2e3) },
     maxAiRounds: int(s.maxAiRounds, D.maxAiRounds, 0, 20),
     inboxCheck: {
@@ -244,6 +273,10 @@ function normalizeSettings(s = {}) {
   if (out.pace.restMax < out.pace.restMin) out.pace.restMax = out.pace.restMin;
   if (out.replyDelay.max < out.replyDelay.min) out.replyDelay.max = out.replyDelay.min;
   if (out.inboxCheck.max < out.inboxCheck.min) out.inboxCheck.max = out.inboxCheck.min;
+  if (out.novice.enabled) {
+    out.mode = "screen_only";
+    if (out.workHours.start === out.workHours.end) out.workHours = { ...NOVICE_HOURS };
+  }
   return out;
 }
 function chatAi(settings) {
@@ -284,6 +317,7 @@ export {
   normTime,
   normalizePosition,
   normalizeSettings,
+  novicePreset,
   pad,
   parseFeishuBaseUrl,
   presetOf,

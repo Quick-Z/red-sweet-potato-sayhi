@@ -84,6 +84,7 @@ function describe(st) {
   if (!r.running) {
     if (st.configProblem) return out("idle", "没在运行", "设置还没填好，填好就能开始");
     if (st.aiOn === false) return out("idle", "没在运行", "点「开始」后，它会在后台按搜索词收集名单");
+    if (st.novice) return out("warn", "新手保护模式", "点「开始」后只浏览、点赞、少量评论，不自动私信");
     if (st.mode && st.mode !== "auto") {
       const sw = st.switches || {};
       const extra = [sw.like && "点赞", sw.comment && "评论"].filter(Boolean);

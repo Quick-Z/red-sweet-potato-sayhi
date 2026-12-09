@@ -71,14 +71,20 @@ const needsSetup = (st) => !!st.configProblem && (!st.runner.running || st.runne
 function modeTag(st) {
   if (needsSetup(st)) return { cls: "tag warn", text: "还不能开始", title: "设置还没填好，点下面的「去设置」" };
   if (!st.aiOn) return { cls: "tag warn", text: "只收集名单", title: "还没填 AI 密钥，只把搜到的人记下来" };
+  if (st.novice) return { cls: "tag warn", text: "新手保护", title: "只浏览、点赞、少量评论，不自动私信" };
   return null;
 }
 const SWITCHES = [["swGreet", "greet"], ["swLike", "like"], ["swComment", "comment"]];
 const switching = new Set();
 function renderSwitches(st) {
   const sw = st.switches || { greet: st.mode === "auto", like: true, comment: true };
-  for (const [id, key] of SWITCHES) if (!switching.has(key)) $(id).checked = !!sw[key];
-  const hint = !st.aiOn ? "" : !sw.greet && !sw.like && !sw.comment ? "三项都关着：只找人、判断合不合适，不发私信、不点赞、不评论" : !sw.greet ? "私信关着：不打招呼、不自动回，有人回复会提醒你" : "";
+  const novice = !!st.novice;
+  for (const [id, key] of SWITCHES) {
+    if (switching.has(key)) continue;
+    $(id).checked = !!sw[key];
+    $(id).disabled = key === "greet" && novice;
+  }
+  const hint = !st.aiOn ? "" : novice ? "新手保护模式：只浏览、点赞、少量评论，不自动私信" : !sw.greet && !sw.like && !sw.comment ? "三项都关着：只找人、判断合不合适，不发私信、不点赞、不评论" : !sw.greet ? "私信关着：不打招呼、不自动回，有人回复会提醒你" : "";
   setText("linesHint", hint);
   $("linesHint").hidden = !hint;
 }

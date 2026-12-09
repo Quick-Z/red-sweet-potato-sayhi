@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { inWorkHours, nextWorkStart, quotaLeft, checkOutbound, canSendOpener } from "../extension/lib/rules.js";
+import { inWorkHours, nextWorkStart, quotaLeft, checkOutbound, contactTokens, redlineHits, canSendOpener } from "../extension/lib/rules.js";
 import { normalizeSettings } from "../extension/lib/util.js";
 const at = (h, m = 0) => new Date(2026, 10, 25, h, m);
 test("工作时间：普通时段和跨午夜", () => {
@@ -46,6 +46,43 @@ test("外发文字：站外联系方式、链接、长数字、禁用词、长�
   assert.match(checkOutbound("啊".repeat(151), { kind: "opener" }).problems.join(), /太长/);
   assert.deepEqual(checkOutbound("这个岗位包吃住，欢迎来聊聊具体情况哦", { kind: "opener", bannedWords: ["包吃住"] }).problems, ["包含禁用词「包吃住」"]);
   assert.equal(checkOutbound("好的", { kind: "reply" }).ok, true);
+});
+test("外发文字：微信号的各种变体都拦下，用户需求里的号也不能发", () => {
+  const bad = [
+    "V",
+    "V：abc12345",
+    "v abc12345",
+    "微 信 abc12345",
+    "薇：abc12345",
+    "威：abc12345",
+    "加个V详聊",
+    "加个vx：abc12345",
+    "weixin: abc12345",
+    "WhatsApp: abc12345",
+    "网站上有详细介绍",
+    "可以看看我们网站",
+    "主页有联系方式",
+    "后台截图发我",
+    "地址是 abc点com"
+  ];
+  for (const t of bad) {
+    const r = checkOutbound(t, { kind: "reply" });
+    assert.equal(r.ok, false, `应该拦下：${t}`);
+  }
+  const tokens = contactTokens("可以加微信 abc12345 聊，或者 V：xyz98765");
+  assert.ok(tokens.includes("abc12345"), tokens.join());
+  assert.ok(tokens.includes("xyz98765"), tokens.join());
+  const r = checkOutbound("abc12345", { kind: "reply", bannedWords: tokens });
+  assert.equal(r.ok, false, "AI 只发微信号本身也要拦");
+  for (const t of ["你好", "你的vlog拍得真好", "这只企鹅好可爱", "手机上看的"]) {
+    assert.equal(checkOutbound(t, { kind: "reply" }).ok, true, `正常聊天不该误伤：${t}`);
+  }
+});
+test("页面提示：需求里出现红线词时能识别出来", () => {
+  assert.ok(redlineHits("加微信 abc12345 聊").some((x) => /微信/.test(x.why)));
+  assert.ok(redlineHits("招聘海外社媒运营，薪资 10k").some((x) => /招聘/.test(x.why)));
+  assert.ok(redlineHits("可以看看我们网站").some((x) => /网站|导流/.test(x.why)));
+  assert.deepEqual(redlineHits("找喜欢设计的人，简单打个招呼"), []);
 });
 test("只发一条：已发出、发送中、结果不确定都不能再发", () => {
   const c = { userId: "u1" };

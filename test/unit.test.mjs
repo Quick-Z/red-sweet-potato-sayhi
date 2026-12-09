@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { normalizeSettings, parseFeishuBaseUrl, splitList, safeFolder, DEFAULT_SETTINGS, isLocalUrl } from "../extension/lib/util.js";
+import { normalizeSettings, novicePreset, parseFeishuBaseUrl, splitList, safeFolder, DEFAULT_SETTINGS, isLocalUrl } from "../extension/lib/util.js";
 import { candidatesCSV } from "../extension/lib/export.js";
 import { extractJSON, parseSSE, chat, chatJSON, endpointOf, AiError } from "../extension/lib/llm.js";
 import { normalizePrescreen, normalizeScreen, screenMessages, prescreenMessages, planMessages, normalizePlan, openerMessages, normalizeOpener, normalizeReply } from "../extension/lib/prompts.js";
@@ -171,6 +171,34 @@ test("默认设置：一句话需求、DeepSeek 只差 key、本地保存默认�
   assert.equal(normalizeSettings({ local: { folder: ".." } }).local.folder, "小红助手");
   assert.equal(isLocalUrl("http://localhost:11434/v1"), true);
   assert.equal(isLocalUrl("http://localhost.evil.com/v1"), false);
+});
+test("新手保护模式：不自动私信，只浏览、少量点赞和评论", () => {
+  const s = normalizeSettings(novicePreset(DEFAULT_SETTINGS));
+  assert.equal(s.novice.enabled, true);
+  assert.equal(s.mode, "screen_only", "新手保护模式不能自动私信");
+  assert.deepEqual(s.workHours, { start: "10:00", end: "20:00" }, "只在白天活动");
+  assert.deepEqual(s.limits, {
+    greetPerDay: 0,
+    replyPerDay: 0,
+    likePerDay: 5,
+    commentPerDay: 2,
+    profilePerDay: 15,
+    notePerDay: 30,
+    searchPerDay: 5
+  });
+  assert.equal(s.pace.opDelayMin, 90);
+  assert.equal(s.pace.opDelayMax, 240);
+  assert.equal(s.pace.restEvery, 5);
+  assert.equal(s.pace.restMin, 900);
+  assert.equal(s.pace.restMax, 1800);
+  assert.deepEqual(s.inboxCheck, { start: "10:00", end: "20:00", min: 30, max: 60 }, "新号不要频繁打开私信列表");
+  assert.equal(s.like.enabled, true);
+  assert.equal(s.comment.enabled, true);
+  assert.equal(s.search.readSourceNote, true, "评论需要先读帖子正文");
+  const forced = normalizeSettings({ novice: { enabled: true }, mode: "auto", workHours: { start: "00:00", end: "00:00" } });
+  assert.equal(forced.mode, "screen_only");
+  assert.deepEqual(forced.workHours, { start: "10:00", end: "20:00" });
+  assert.equal(normalizeSettings({ novice: { enabled: false }, mode: "auto" }).mode, "auto");
 });
 test("本地 CSV：带 BOM，逗号引号换行转义，有意向的排前面", () => {
   const csv = candidatesCSV([
