@@ -207,7 +207,7 @@ function similarity(a, b) {
   for (const g of x) if (y.has(g)) both++;
   return both / (x.size + y.size - both);
 }
-const RECRUIT_HINT = /招聘|招(?!呼|待|式|数|牌|标|架|惹|灾|财|股|摇|手)|诚聘|岗位|职位|入职|面试|简历|内推|薪资|工资|待遇|底薪|五险|猎头|\bhr\b|应聘|求职|工作机会|欢迎加入|offer/i;
+const RECRUIT_HINT = /招聘|招(?!呼|待|式|数|牌|标|架|惹|灾|财|股|摇|手)|诚聘|缺人|正缺|跳槽|换工作|加入我们|岗位|职位|入职|面试|简历|内推|薪资|工资|待遇|底薪|五险|猎头|\bhr\b|应聘|求职|工作机会|欢迎加入|offer/i;
 function redlineHits(text) {
   const t = String(text ?? "");
   const compact = compactRiskText(t);
