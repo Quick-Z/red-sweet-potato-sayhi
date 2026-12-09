@@ -63,6 +63,7 @@ const NOVICE_HOURS = { start: "10:00", end: "20:00" };
 const DEFAULT_SETTINGS = {
   mode: "auto",
   novice: { enabled: false },
+  guardRecruit: true,
   company: { name: "", intro: "" },
   maxAiRounds: 3,
   inboxCheck: { start: "09:00", end: "21:00", min: 5, max: 10 },
@@ -197,6 +198,7 @@ function normalizeSettings(s = {}) {
   const out = {
     mode: Object.hasOwn(MODES, s.mode) ? s.mode : D.mode,
     novice: { enabled: bool(s.novice && s.novice.enabled, D.novice.enabled) },
+    guardRecruit: bool(s.guardRecruit, D.guardRecruit),
     company: { name: str(s.company?.name, "", 100).trim(), intro: str(s.company?.intro, "", 2e3) },
     maxAiRounds: int(s.maxAiRounds, D.maxAiRounds, 0, 20),
     inboxCheck: {

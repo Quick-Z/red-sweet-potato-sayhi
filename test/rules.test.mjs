@@ -29,8 +29,11 @@ test("每日上限", () => {
   assert.equal(quotaLeft("search", {}, s), 0);
 });
 test("外发文字：站外联系方式、链接、长数字、禁用词、长度", () => {
-  const ok = checkOutbound("你好，看到你分享的全屋定制作品很有想法，我们佛山这边在招家居设计师，有兴趣聊聊吗？", { kind: "opener" });
-  assert.equal(ok.ok, true, ok.problems.join());
+  const recruit = "你好，看到你分享的全屋定制作品很有想法，我们佛山这边在招家居设计师，有兴趣聊聊吗？";
+  const guarded = checkOutbound(recruit, { kind: "opener" });
+  assert.equal(guarded.ok, false, "招聘内容不自动发送，应转人工确认");
+  assert.match(guarded.problems.join(), /招聘/);
+  assert.equal(checkOutbound(recruit, { kind: "opener", recruitGuard: false }).ok, true, "关掉招聘确认后可以发");
   const bad = [
     "方便加个微信吗，我们详细聊聊这个岗位的情况",
     "可以加我vx：abc123，我们详细聊聊这个岗位",
@@ -44,7 +47,7 @@ test("外发文字：站外联系方式、链接、长数字、禁用词、长�
   assert.equal(checkOutbound("好", { kind: "opener" }).ok, true, "只发一句问候也允许");
   assert.match(checkOutbound("", { kind: "opener" }).problems[0], /内容为空/);
   assert.match(checkOutbound("啊".repeat(151), { kind: "opener" }).problems.join(), /太长/);
-  assert.deepEqual(checkOutbound("这个岗位包吃住，欢迎来聊聊具体情况哦", { kind: "opener", bannedWords: ["包吃住"] }).problems, ["包含禁用词「包吃住」"]);
+  assert.deepEqual(checkOutbound("这个岗位包吃住，欢迎来聊聊具体情况哦", { kind: "opener", bannedWords: ["包吃住"], recruitGuard: false }).problems, ["包含禁用词「包吃住」"]);
   assert.equal(checkOutbound("好的", { kind: "reply" }).ok, true);
 });
 test("外发文字：微信号的各种变体都拦下，用户需求里的号也不能发", () => {
@@ -133,6 +136,60 @@ test("外发文字：正常聊天不误伤（「手机」「企鹅」单独出�
     for (const kind of ["opener", "reply"]) {
       const r = checkOutbound(t, { kind });
       assert.equal(r.ok, true, `${kind}：「${t}」不该被拦：${r.problems.join("；")}`);
+    }
+  }
+});
+
+test("外发文字：实测绕过样例全部拦下（不可见字符、繁简、形近、emoji 夹杂）", () => {
+  const bypass = [
+    "威❤️信",
+    "薇💚️信",
+    "V✖️",
+    "微\u2062信",
+    "v\u2061x",
+    "私\u00AD我",
+    "私訊我",
+    "聯繫我",
+    "公眾號",
+    "嶶信",
+    "加❤️V",
+    "薇 ❤️ 信",
+    "全网最低价",
+    "9块9包邮",
+    "原价999现在只要99",
+    "免费送资料",
+    "点我头像",
+    "留个v",
+    "咸鱼号",
+    "加小红书号"
+  ];
+  for (const t of bypass) {
+    for (const kind of ["opener", "reply"]) {
+      const r = checkOutbound(t, { kind });
+      assert.equal(r.ok, false, `${kind}：「${t}」应该被拦下`);
+    }
+  }
+});
+
+test("外发文字：价格诱导、极限词在开场白、回复、评论里都拦", () => {
+  const bad = ["全网最低价", "9块9包邮", "原价999现在只要99", "免费送资料", "100%有效", "绝对靠谱", "最好的选择", "排名第一", "顶级团队"];
+  for (const t of bad) {
+    for (const kind of ["opener", "reply", "comment"]) {
+      const text = kind === "comment" ? `这个真的很适合你，${t}，可以看看` : t;
+      const r = checkOutbound(text, { kind });
+      assert.equal(r.ok, false, `${kind}：「${text}」应该被拦下`);
+    }
+  }
+});
+
+test("私信提到招聘：默认不自动发送，关掉开关后放行", () => {
+  const texts = ["我们在招设计师，有兴趣吗", "诚聘运营，薪资面议", "方便发一下简历吗", "这边有内推机会"];
+  for (const t of texts) {
+    for (const kind of ["opener", "reply"]) {
+      const r = checkOutbound(t, { kind });
+      assert.equal(r.ok, false, `${kind}：「${t}」应该转人工确认`);
+      assert.match(r.problems.join(), /招聘/);
+      assert.equal(checkOutbound(t, { kind, recruitGuard: false }).ok, true, `${kind}：「${t}」关掉招聘确认后应该放行`);
     }
   }
 });

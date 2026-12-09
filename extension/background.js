@@ -1154,6 +1154,15 @@ async function aiCouldNotWrite(cand, kind, e) {
 }
 async function sendChatText(cand, text, kind, tabId, settings, gen) {
   const manual = kind === "manual";
+  const final = checkOutbound(text, {
+    kind: kind === "greet" ? "opener" : "reply",
+    bannedWords: settings.bannedWords || [],
+    recruitGuard: !manual && settings.guardRecruit !== false
+  });
+  if (!final.ok) {
+    await log(manual ? "manual" : "reply", cand.nickname, "blocked", `要发的内容没过最终检查：${final.problems.join("；")}，没有发`);
+    return { ok: false, skipped: `内容没过最终检查：${final.problems.join("；")}` };
+  }
   const stop = manual ? await manualSendCheck(cand, gen) : await preSendCheck(cand, settings, gen);
   if (stop) return { ok: false, skipped: stop, superseded: gen !== loopGen || !isActive(await getRunner()) };
   const committed = {
@@ -1200,13 +1209,13 @@ async function generateOpener(pos, cand, settings) {
   const recent = ps.recentOpeners || [];
   const banned = hardBanned(settings, pos.prompt, cand.profile && cand.profile.desc, cand.sourceNote && cand.sourceNote.desc, recent);
   let out = normalizeOpener(await aiJSON(chatCfg(settings), openerMessages(pos, cand, Object.values(ps.examples), recent, banned), settings), recent);
-  let chk = checkOutbound(out.message, { kind: "opener", bannedWords: banned });
+  let chk = checkOutbound(out.message, { kind: "opener", bannedWords: banned, recruitGuard: settings.guardRecruit !== false });
   if (!chk.ok) {
     await log("ai", cand.nickname, "opener_reject", chk.problems.join("；"));
     const messages = openerMessages(pos, cand, Object.values(ps.examples), recent, banned);
     messages.push({ role: "user", content: `上一条开场白不能发：${chk.problems.join("；")}。请重写一句符合要求的开场白，只输出 JSON。` });
     out = normalizeOpener(await aiJSON(chatCfg(settings), messages, settings), recent);
-    chk = checkOutbound(out.message, { kind: "opener", bannedWords: banned });
+    chk = checkOutbound(out.message, { kind: "opener", bannedWords: banned, recruitGuard: settings.guardRecruit !== false });
   }
   return { text: out.message, problems: chk.problems };
 }
@@ -1358,12 +1367,12 @@ async function commentOnce(pos, cand, settings, gen) {
     const messages = commentMessages(pos, d.note, options, { recent, extraBanned: banned });
     out = normalizeComment(await aiJSON(chatCfg(settings), messages, settings), options.length);
     if (out.action !== "skip") {
-      let chk = checkOutbound(out.text, { kind: "comment", bannedWords: banned, recent, others });
+      let chk = checkOutbound(out.text, { kind: "comment", bannedWords: banned, recent, others, recruitGuard: settings.guardRecruit !== false });
       if (!chk.ok) {
         await log("ai", cand.nickname, "comment_reject", chk.problems.join("；"));
         messages.push({ role: "user", content: `上一条评论不能发：${chk.problems.join("；")}。请重写一条符合要求的，或者 action 填 skip。只输出 JSON。` });
         out = normalizeComment(await aiJSON(chatCfg(settings), messages, settings), options.length);
-        chk = out.action === "skip" ? { ok: true, problems: [] } : checkOutbound(out.text, { kind: "comment", bannedWords: banned, recent, others });
+        chk = out.action === "skip" ? { ok: true, problems: [] } : checkOutbound(out.text, { kind: "comment", bannedWords: banned, recent, others, recruitGuard: settings.guardRecruit !== false });
       }
       problems = chk.problems;
     }
@@ -1762,10 +1771,10 @@ async function writeDraft(cand, settings, { note = "" } = {}) {
       return ms;
     };
     let out = normalizeDraft(await aiJSON(chatCfg(settings), build(), settings));
-    let chk = checkOutbound(out.message, { kind: "reply", bannedWords: banned });
+    let chk = checkOutbound(out.message, { kind: "reply", bannedWords: banned, recruitGuard: settings.guardRecruit !== false });
     if (!chk.ok) {
       out = normalizeDraft(await aiJSON(chatCfg(settings), build(chk.problems.join("；")), settings));
-      chk = checkOutbound(out.message, { kind: "reply", bannedWords: banned });
+      chk = checkOutbound(out.message, { kind: "reply", bannedWords: banned, recruitGuard: settings.guardRecruit !== false });
     }
     const warn = chk.ok ? "" : `这一条里有不能发的内容（${chk.problems.join("；")}），发之前要改掉`;
     const last = msgs[msgs.length - 1];
@@ -1794,7 +1803,7 @@ async function runManualSend(cand, settings, gen) {
   if (quotaLeft("reply", await getCounters(), settings) <= 0) return fail("send_failed", `今天给联系人的私信到上限了（${settings.limits.replyPerDay} 条），没有发`);
   const pos = positionOf(cand, settings);
   const banned = hardBanned(settings, pos.prompt, cand.profile && cand.profile.desc, cand.sourceNote && cand.sourceNote.desc, sync.all.map((m) => m && m.text), d.text);
-  const chk = checkOutbound(d.text, { kind: "reply", bannedWords: banned });
+  const chk = checkOutbound(d.text, { kind: "reply", bannedWords: banned, recruitGuard: false });
   if (!chk.ok) return fail("send_failed", `这条不能发：${chk.problems.join("；")}`);
   const sent = await sendChatText(cand, d.text, "manual", r.tabId, settings, gen);
   if (sent.skipped) return fail("send_failed", `没有发：${sent.skipped}`);
@@ -1877,7 +1886,7 @@ async function requestSend(userId, text) {
   const msgs = (await db.byIndex("messages", "userId", userId)).sort((a, b) => (a.id || 0) - (b.id || 0));
   const pos = positionOf(c, settings);
   const banned = hardBanned(settings, pos.prompt, c.profile && c.profile.desc, c.sourceNote && c.sourceNote.desc, msgs.map((m) => m && m.text), t);
-  const chk = checkOutbound(t, { kind: "reply", bannedWords: banned });
+  const chk = checkOutbound(t, { kind: "reply", bannedWords: banned, recruitGuard: false });
   if (!chk.ok) throw new Error(`这条不能发：${chk.problems.join("；")}。改一下再发`);
   const gate = canManualSend(msgs);
   if (!gate.ok) throw new Error(gate.why);
@@ -1985,11 +1994,11 @@ async function generateReply(pos, cand, history, round, settings) {
   };
   let out = normalizeReply(await aiJSON(chatCfg(settings), build(""), settings));
   if (!out.message || out.handoff) return out;
-  let chk = checkOutbound(out.message, { kind: "reply", bannedWords: banned });
+  let chk = checkOutbound(out.message, { kind: "reply", bannedWords: banned, recruitGuard: settings.guardRecruit !== false });
   if (!chk.ok) {
     await log("ai", cand.nickname, "reply_reject", chk.problems.join("；"));
     out = normalizeReply(await aiJSON(chatCfg(settings), build(chk.problems.join("；")), settings));
-    chk = checkOutbound(out.message || "", { kind: "reply", bannedWords: banned });
+    chk = checkOutbound(out.message || "", { kind: "reply", bannedWords: banned, recruitGuard: settings.guardRecruit !== false });
     if (!chk.ok) return { ...out, message: null, handoff: true, handoffReason: "回复没过规则检查：" + chk.problems.join("；") };
   }
   return out;
