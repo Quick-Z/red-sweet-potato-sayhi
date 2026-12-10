@@ -551,6 +551,35 @@ test("[接手 4] 会话里出现不是插件发的消息：记成你已接手、
     assert.ok(!c.needsCheck, `${uid}：私信列表也不标记有变化`);
   }
 });
+test("[同步] 你在小红书官方后台自己发的话也会记进来，并按会话顺序排在对方那句话之前", async () => {
+  const P = "ptr";
+  const U = "tSyncOut", NICK = "小同";
+  await seedChatting(U, NICK, P);
+  sim.chats[U] = [
+    { remoteId: U + ".1", direction: "out", text: "你好" },
+    { remoteId: U + ".2", direction: "in", text: "你好，有什么事吗？" },
+    { remoteId: U + ".3", direction: "out", text: "我在官方后台回你的这句" },
+    { remoteId: U + ".4", direction: "in", text: "看到了" }
+  ];
+  try {
+    await startRun(settingsFor(P));
+    await waitFor(() => sim.visits.includes("chat:" + U), 2e4, "打开过他的会话");
+    await waitSettled("待命");
+  } finally {
+    await stopRun();
+  }
+  const r = await getC(U);
+  const texts = r.messages.map((m) => m.text);
+  assert.ok(texts.includes("我在官方后台回你的这句"), "官方后台发的话同步进来了：" + JSON.stringify(texts));
+  const row = r.messages.find((m) => m.text === "我在官方后台回你的这句");
+  assert.equal(row.direction, "out");
+  assert.equal(row.by, "human");
+  assert.equal(row.kind, "manual");
+  assert.equal(row.sendState, "sent");
+  assert.equal(r.messages.filter((m) => m.text === "我在官方后台回你的这句").length, 1, "只记一条");
+  assert.ok(texts.indexOf("我在官方后台回你的这句") < texts.indexOf("看到了"), "按会话顺序：自己的话在对方最后一句之前：" + JSON.stringify(texts));
+  assert.equal(r.candidate.status, "human_took_over");
+});
 test("[接手 5] 页面说没法发（skip）：记成失败、不算今天的回复数、sendSkips 累加；成功一次清零；连续第 3 次转需人工", async () => {
   const P = "pt5";
   const U = "t5Skip", NICK = "小T8";

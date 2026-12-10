@@ -750,7 +750,7 @@ ${ai}` : ""}
   return "";
 }
 function wxMsgsHtml(c, messages, nm) {
-  const sorted = [...messages || []].sort((a, b) => (a.id || 0) - (b.id || 0) || (a.at || 0) - (b.at || 0));
+  const sorted = [...messages || []].sort((a, b) => (a.at || 0) - (b.at || 0) || (a.id || 0) - (b.id || 0));
   if (!sorted.length && !nm) {
     return `<div class="wx-none">${tookOver(c) ? "插件这里没有记下和他的私信。点右上角的 ⟳ 可以把最新的读进来。" : "还没和他聊过。<br>AI 怎么判断他：点右上角的 ✦；他的资料：👤；改状态（标为合适、不合适……）：⋯"}</div>`;
   }
@@ -819,7 +819,7 @@ const DRAFT_EDITS = new Map();
 const SEND_ERR = new Map();
 const draftKey = (uid, d) => `${uid}|${d && d.at || 0}`;
 function lastIsOurs(messages) {
-  const list = (messages || []).filter((m) => !(m.direction === "out" && m.sendState === "failed")).sort((a, b) => (a.id || 0) - (b.id || 0) || (a.at || 0) - (b.at || 0));
+  const list = (messages || []).filter((m) => !(m.direction === "out" && m.sendState === "failed")).sort((a, b) => (a.at || 0) - (b.at || 0) || (a.id || 0) - (b.id || 0));
   const last = list[list.length - 1];
   return !!last && last.direction === "out";
 }

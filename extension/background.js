@@ -1036,6 +1036,7 @@ async function backfillInboxPreviews() {
   }
 }
 const normText = (s) => String(s || "").replace(/\s+/g, "").trim();
+const byTime = (a, b) => (a.at || 0) - (b.at || 0) || (a.id || 0) - (b.id || 0);
 const okAvatar = (u) => /^https:\/\/[a-z0-9.-]+\.xhscdn\.com\//i.test(String(u || "")) ? String(u) : "";
 async function rememberAvatar(c, url) {
   const a = okAvatar(url);
@@ -1085,30 +1086,82 @@ async function syncChatMessages(cand, list) {
   const existing = await db.byIndex("messages", "userId", cand.userId);
   if (cleaning) return { all: existing, inbound: 0, human: false, lastDirection: "" };
   const seen = new Set(existing.map((m) => m.remoteId).filter(Boolean));
-  const outTexts = new Set(existing.filter((m) => m.direction === "out").map((m) => normText(m.text)));
+  const outPool = new Map();
+  for (const m of existing) {
+    if (m.direction !== "out") continue;
+    const k = normText(m.text);
+    if (!outPool.has(k)) outPool.set(k, []);
+    outPool.get(k).push(m);
+  }
+  const used = new Set();
+  const page = [];
   let inbound = 0;
   let human = false;
+  let seq = Date.now();
   for (const m of list) {
     if (m.direction === "out") {
-      if (!outTexts.has(normText(m.text))) human = true;
+      const byRemote = m.remoteId ? existing.find((x) => x.remoteId === m.remoteId) : null;
+      if (byRemote) {
+        page.push({ m, row: byRemote });
+        continue;
+      }
+      const pool = outPool.get(normText(m.text));
+      const same = pool && pool.find((x) => !used.has(x.id));
+      if (same) {
+        used.add(same.id);
+        page.push({ m, row: same });
+        continue;
+      }
+      human = true;
+      page.push({ m, row: null, add: true });
       continue;
     }
-    if (m.remoteId && seen.has(m.remoteId)) continue;
-    if (existing.some((x) => x.direction === "in" && !x.remoteId && normText(x.text) === normText(m.text))) continue;
-    await db.add("messages", {
+    const old = m.remoteId && seen.has(m.remoteId)
+      ? existing.find((x) => x.remoteId === m.remoteId)
+      : existing.find((x) => x.direction === "in" && !x.remoteId && normText(x.text) === normText(m.text));
+    if (old) {
+      page.push({ m, row: old });
+      continue;
+    }
+    const record = {
       userId: cand.userId,
       direction: "in",
       text: clip(m.text, 1e3),
-      at: Date.now(),
+      at: seq++,
       remoteId: m.remoteId || "",
       by: "unknown",
       sendState: "received",
       ...m.ctype ? { ctype: m.ctype } : {},
       ...Array.isArray(m.images) && m.images.length ? { images: m.images.filter((u) => /^https:\/\//.test(u)).slice(0, 4) } : {}
-    });
+    };
+    const id = await db.add("messages", record);
     inbound++;
+    page.push({ m, row: { ...record, id } });
   }
-  const all = (await db.byIndex("messages", "userId", cand.userId)).sort((a, b) => (a.id || 0) - (b.id || 0));
+  for (let i = page.length - 1; i >= 0; i--) {
+    const p = page[i];
+    if (!p.add) continue;
+    const next = page.slice(i + 1).map((x) => x.row).find((r) => r && r.at > 0);
+    const prev = page.slice(0, i).reverse().map((x) => x.row).find((r) => r && r.at > 0);
+    const m = p.m;
+    const record = {
+      userId: cand.userId,
+      direction: "out",
+      text: clip(m.text, 1e3),
+      at: next ? next.at - 0.001 : prev ? prev.at + 0.001 : Date.now(),
+      remoteId: m.remoteId || "",
+      by: "human",
+      sendState: "sent",
+      kind: "manual",
+      external: true,
+      ...m.ctype ? { ctype: m.ctype } : {},
+      ...Array.isArray(m.images) && m.images.length ? { images: m.images.filter((u) => /^https:\/\//.test(u)).slice(0, 4) } : {}
+    };
+    const id = await db.add("messages", record);
+    p.row = { ...record, id };
+    p.add = false;
+  }
+  const all = (await db.byIndex("messages", "userId", cand.userId)).sort(byTime);
   const lastDirection = list.length ? list[list.length - 1].direction : "";
   return { all, inbound, human, lastDirection };
 }
@@ -1661,7 +1714,7 @@ async function readChatPage(cand, gen, { soft = false } = {}) {
   }
   await rememberAvatar(cand, res.data.peerAvatar);
   const before = await db.byIndex("messages", "userId", cand.userId);
-  const lastInRec = before.filter((m) => m.direction === "in" && m.remoteId).sort((a, b) => (a.id || 0) - (b.id || 0)).pop();
+  const lastInRec = before.filter((m) => m.direction === "in" && m.remoteId).sort(byTime).pop();
   const sync = await syncChatMessages(cand, res.data.messages);
   const pv = cand.inboxPreview;
   const pageIn = res.data.messages.filter((m) => m.direction === "in");
@@ -1763,7 +1816,7 @@ async function writeDraft(cand, settings, { note = "" } = {}) {
   await setRunner({ phase: "ai", phaseInfo: `给 ${c0.nickname} 写回复草稿`, nextAt: 0 });
   try {
     const pos = positionOf(c0, settings);
-    const msgs = (await db.byIndex("messages", "userId", c0.userId)).filter((m) => !(m.direction === "out" && m.sendState === "failed")).sort((a, b) => (a.id || 0) - (b.id || 0));
+    const msgs = (await db.byIndex("messages", "userId", c0.userId)).filter((m) => !(m.direction === "out" && m.sendState === "failed")).sort(byTime);
     const banned = hardBanned(settings, pos.prompt, c0.profile && c0.profile.desc, c0.sourceNote && c0.sourceNote.desc, msgs.map((m) => m && m.text));
     const build = (feedback) => {
       const ms = draftMessages(pos, c0, msgs, banned);
@@ -1869,7 +1922,7 @@ async function discardDraft(userId) {
   if (queue.some((x) => x.key === `chat:${userId}` && x.purpose === "draft")) await removeManual(`chat:${userId}`);
   const patch = { draft: null };
   if (c.status === "chatting" && !c.replyDueAt) {
-    const last = (await db.byIndex("messages", "userId", userId)).filter((m) => m.direction === "in" || COMMITTED_SEND_STATES.includes(m.sendState)).sort((a, b) => (a.id || 0) - (b.id || 0)).pop();
+    const last = (await db.byIndex("messages", "userId", userId)).filter((m) => m.direction === "in" || COMMITTED_SEND_STATES.includes(m.sendState)).sort(byTime).pop();
     if (last && last.direction === "in") patch.replyDueAt = Date.now() + replyDelayMs(await getSettings());
   }
   await patchCandidate(userId, patch, { dirty: false });
@@ -1883,7 +1936,7 @@ async function requestSend(userId, text) {
   if (c.status === "do_not_contact") throw new Error("他已经设为「不再联系」，不能发");
   if (c.draft && c.draft.state === "sending") throw new Error("上一条还在发，等一下");
   const settings = await getSettings();
-  const msgs = (await db.byIndex("messages", "userId", userId)).sort((a, b) => (a.id || 0) - (b.id || 0));
+  const msgs = (await db.byIndex("messages", "userId", userId)).sort(byTime);
   const pos = positionOf(c, settings);
   const banned = hardBanned(settings, pos.prompt, c.profile && c.profile.desc, c.sourceNote && c.sourceNote.desc, msgs.map((m) => m && m.text), t);
   const chk = checkOutbound(t, { kind: "reply", bannedWords: banned, recruitGuard: false });
@@ -1921,7 +1974,7 @@ async function listChats({ q, limit = 300 } = {}) {
   for (const c of await db.all("candidates")) {
     if (!c.greetedAt && !c.chatUrl) continue;
     if (k && ![c.nickname, c.userId, c.profile && c.profile.redId].some((v) => v && String(v).toLowerCase().includes(k))) continue;
-    const msgs = (await db.byIndex("messages", "userId", c.userId)).filter((m) => m.direction === "in" || COMMITTED_SEND_STATES.includes(m.sendState)).sort((a, b) => (a.id || 0) - (b.id || 0));
+    const msgs = (await db.byIndex("messages", "userId", c.userId)).filter((m) => m.direction === "in" || COMMITTED_SEND_STATES.includes(m.sendState)).sort(byTime);
     const last = msgs[msgs.length - 1];
     const nm = hasNewMessage(c, enabled) ? { text: c.inboxPreview.text, timeText: c.inboxPreview.timeText || "" } : null;
     items.push({
@@ -2783,7 +2836,7 @@ async function handle(msg) {
     case "getCandidate": {
       const c = await db.get("candidates", msg.userId);
       if (!c) throw new Error("候选人不存在");
-      const messages = await db.byIndex("messages", "userId", msg.userId);
+      const messages = (await db.byIndex("messages", "userId", msg.userId)).sort(byTime);
       const settings = await getSettings();
       const counters = await getCounters();
       const gate = canManualSend(messages);
