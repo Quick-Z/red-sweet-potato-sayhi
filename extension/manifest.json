@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "小红助手",
   "short_name": "小红助手",
-  "version": "0.3.3",
+  "version": "0.3.4",
   "description": "用一句话告诉 AI 你想找谁、想说什么，自动在小红书搜人、打招呼、多轮回复，结果保存到本地表格或飞书多维表格。",
   "minimum_chrome_version": "121",
   "icons": {

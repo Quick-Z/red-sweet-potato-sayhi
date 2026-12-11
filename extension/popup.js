@@ -208,7 +208,7 @@ function bannerList(st) {
   if (goal.reached && !/达到目标/.test(st.runner.phaseInfo || "")) {
     list.push({
       tone: "ok",
-      text: ["已经有 ", h("b", {}, String(goal.interested || 0)), " 人有意向，达到目标了：不再找新的人、不再打招呼，已经在聊的会接着回复"]
+      text: ["已经有 ", h("b", {}, String(goal.interested || 0)), goal.engage ? " 人有意向，达到目标了：不再打招呼；刷帖、点赞、评论照常，已经在聊的会接着回复" : " 人有意向，达到目标了：不再找新的人、不再打招呼，已经在聊的会接着回复"]
     });
   }
   return list.slice(0, 2);

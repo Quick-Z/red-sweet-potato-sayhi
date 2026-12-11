@@ -196,7 +196,7 @@ function renderStatus() {
     }
   }
   if (!r.paused && r.phase === "idle" && st.goal && st.goal.reached && /达到目标/.test(detail)) {
-    detail = "现在只回复已经在聊的人";
+    detail = st.goal.engage ? "不再打招呼，刷帖、点赞、评论照常" : "现在只回复已经在聊的人";
   }
   const dotTone = d.tone === "run" && st.waiting > 0 ? "warn" : d.tone;
   $("dot").className = `dot ${dotTone}`;
@@ -238,7 +238,7 @@ function summaryHtml() {
   const parts = [!st.aiOn ? "只收集名单（还没填 AI 密钥）" : on.length ? `开着：${on.join("、")}${sw.greet ? "" : "（不发私信）"}` : "只找人（私信、点赞、评论都关着）"];
   if (wh.start && wh.end) parts.push(wh.start === wh.end ? "24 小时工作" : `每天 ${esc(wh.start)}–${esc(wh.end)} 私信、点赞、评论，找人 24 小时`);
   if (auto) parts.push(`每天最多打招呼 ${esc(st.limits.greetPerDay)} 人`);
-  if (Number(g.target) > 0 && !g.reached) parts.push(`有意向 ${esc(g.interested || 0)}/${esc(g.target)} 人（到数后不再找新的人）`);
+  if (Number(g.target) > 0 && !g.reached) parts.push(`有意向 ${esc(g.interested || 0)}/${esc(g.target)} 人（到数后不再打招呼）`);
   return `${parts.join(" · ")}　<a href="options.html" data-go="">改设置 →</a>`;
 }
 function pillsHtml() {
@@ -321,7 +321,7 @@ function bannersHtml() {
   if (g.reached) {
     out.push(banner(
       "ok",
-      `已经有 <b>${esc(g.interested)}</b> 人有意向，达到目标了：不再找新的人、不再打招呼，已经在聊的会接着回复`,
+      `已经有 <b>${esc(g.interested)}</b> 人有意向，达到目标了：${g.engage ? "不再打招呼；刷帖、点赞、评论照常，已经在聊的会接着回复" : "不再找新的人、不再打招呼，已经在聊的会接着回复"}`,
       "改目标",
       { go: "need" }
     ));

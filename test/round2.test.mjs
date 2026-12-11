@@ -440,7 +440,7 @@ test("[2 AI 写不出] 回复：第一次 → 回复时间推后约 10 分钟；
     await stopRun();
   }
 });
-test("[3 达到目标] 有意向人数够了：不打招呼、不搜不看主页，聊天中的照样回复；待命说明、通知只发一次、goal", async () => {
+test("[3 达到目标] 点赞评论都关着时，有意向人数够了：不打招呼、不搜不看主页，聊天中的照样回复；待命说明、通知只发一次、goal", async () => {
   const P = "p3";
   await seed({ userId: "i3", nickname: "小I3", positionId: P, status: "interested", greetedAt: T, chatUrl: chatUrlOf("i3"), handledAt: T });
   await seedQualified("q3", "小Q3", P);
@@ -448,7 +448,7 @@ test("[3 达到目标] 有意向人数够了：不打招呼、不搜不看主页
   await seedChatting("c3", "小C3", P);
   const reachedN = () => notifications.filter((n) => /达到目标人数/.test(n.title)).length;
   const reachedF = () => feishu.messages.filter((m) => /达到目标人数/.test(JSON.stringify(m))).length;
-  const settings = settingsFor(P, { pos: { target: 1 } });
+  const settings = settingsFor(P, { pos: { target: 1 }, like: { enabled: false }, comment: { enabled: false } });
   let st;
   try {
     await startRun(settings);
@@ -467,7 +467,7 @@ test("[3 达到目标] 有意向人数够了：不打招呼、不搜不看主页
   assert.equal((await getC("f3")).candidate.status, "found");
   assert.equal(st.runner.phase, "idle");
   assert.match(st.runner.phaseInfo, /达到目标/);
-  assert.deepEqual(st.goal, { target: 1, interested: 1, reached: true });
+  assert.deepEqual(st.goal, { target: 1, interested: 1, reached: true, engage: false });
   assert.equal(reachedN(), 1, "发了一次系统通知");
   await waitFor(() => reachedF() === 1, 3e3, "飞书通知");
   try {
@@ -481,6 +481,27 @@ test("[3 达到目标] 有意向人数够了：不打招呼、不搜不看主页
   await sleep(300);
   assert.equal(reachedN(), 1, "系统通知不重复");
   assert.equal(reachedF(), 1, "飞书通知不重复");
+});
+test("[3b 达到目标] 点赞开着时：不打招呼，但照样点赞、搜索、看主页；待命说明写明刷帖点赞评论照常", async () => {
+  const P = "p3b";
+  await seed({ userId: "i3b", nickname: "小I3b", positionId: P, status: "interested", greetedAt: T, chatUrl: chatUrlOf("i3b"), handledAt: T });
+  await seedQualified("q3b", "小Q3b", P, { source: { keyword: "关键词p3b", noteId: "nq3b", noteToken: "t" } });
+  await seed({ userId: "f3b", nickname: "小F3b", positionId: P, status: "found", xsecToken: "tok", source: { keyword: "关键词p3b", noteId: "n3b", noteToken: "nt3b", noteTitle: "作品" } });
+  const settings = settingsFor(P, { pos: { target: 1 }, like: { enabled: true }, comment: { enabled: false } });
+  let st;
+  try {
+    await startRun(settings);
+    st = await waitSettled("达到目标后继续点赞");
+  } finally {
+    await stopRun();
+  }
+  assert.ok(sim.visits.includes("note:nq3b"), "照样去点赞（打开帖子）：" + JSON.stringify(sim.visits));
+  assert.ok((await getC("q3b")).candidate.like, "点赞有记录");
+  assert.ok(!sim.visits.includes("send:q3b") && !ai.calls.includes("opener:小Q3b"), "不再打招呼");
+  assert.equal((await getC("q3b")).candidate.status, "qualified");
+  assert.ok(sim.visits.includes("profile:f3b"), "照样看主页");
+  assert.ok(sim.visits.includes("search:关键词p3b"), "照样搜索");
+  assert.equal(st.goal.engage, true);
 });
 test("[4 积压] 只找人不发消息时，合适的人超过 maxBacklog 也照样搜索；全自动时按积压停", async () => {
   const P = "p4";

@@ -526,17 +526,19 @@ function inboxWaitMs(settings, r) {
 }
 const inboxDueAt = (r, settings) => (r.lastInboxAt || 0) + inboxWaitMs(settings, r);
 const inboxOpen = (settings, now = Date.now()) => inWorkHours(new Date(now), settings.inboxCheck);
-async function notifyReached(list) {
+const engageOn = (settings) => aiUsable(settings.ai.screen) && (settings.like.enabled || settings.comment.enabled && settings.limits.commentPerDay > 0);
+const reachedText = (settings) => engageOn(settings) ? "不再打招呼；刷帖、点赞、评论照常，已经在聊的会接着回复" : "不再找新的人、不再打招呼，已经在聊的会接着回复";
+async function notifyReached(list, settings) {
   for (const pos of list) {
     const ps = await getPosState(pos.id);
     if (ps.reachedNotified === pos.target) continue;
     await updatePosState(pos.id, (cur) => ({ ...cur, reachedNotified: pos.target }));
-    const msg = `已经有 ${pos.target} 人以上有意向，达到目标了。插件不再找新的人、不再打招呼，已经在聊的会接着回复。`;
+    const msg = `已经有 ${pos.target} 人以上有意向，达到目标了。插件${reachedText(settings)}。`;
     await log("control", pos.name || "需求", "reached", msg);
     notify(`reached-${pos.id}`, "🎯 小红助手：达到目标人数", msg);
     notifyFeishu("🎯 小红助手：达到目标人数", `${msg}
 
-想继续找人，就在设置页把「有几个人表示有兴趣就停」调大，或者改成 0。`, [], "green").catch(() => {
+想继续打招呼，就在设置页把「有几个人表示有兴趣就停」调大，或者改成 0。`, [], "green").catch(() => {
     });
   }
 }
@@ -577,7 +579,9 @@ async function pickTask(settings) {
   for (const p of positions) {
     if (p.target > 0 && byStatus("interested").filter((x) => x.positionId === p.id).length >= p.target) reached.add(p.id);
   }
-  await notifyReached(positions.filter((p) => reached.has(p.id)));
+  await notifyReached(positions.filter((p) => reached.has(p.id)), settings);
+  const engage = engageOn(settings);
+  const allIds = new Set(positions.map((p) => p.id));
   if (messaging) {
     const due = all.filter((x) => x.status === "chatting" && x.replyDueAt && x.replyDueAt <= Date.now() && posById.has(x.positionId) && !draftBusy(x)).sort((a, b) => a.replyDueAt - b.replyDueAt)[0];
     if (due && (replyLeft > 0 || (due.aiRounds || 0) >= settings.maxAiRounds)) {
@@ -614,11 +618,12 @@ async function pickTask(settings) {
     }
   }
   if (commentOn) {
-    const t = commentPick(all, { posIds: new Set(positions.filter((p) => !reached.has(p.id)).map((p) => p.id)), statuses: ["qualified"] });
+    const t = commentPick(all, { posIds: allIds, statuses: ["qualified"] });
     if (t) return { kind: "comment", pageOp: true, pos: posById.get(t.positionId), cand: t };
   }
-  if (!greetOn && likeOn) {
-    const q = likePick(all, { posIds: new Set(positions.filter((p) => !reached.has(p.id)).map((p) => p.id)) });
+  const likeIds = greetOn ? reached : allIds;
+  if (likeOn && likeIds.size) {
+    const q = likePick(all, { posIds: likeIds });
     if (q) {
       const target = likeTarget(q);
       return { kind: "like", pageOp: !!target, pos: posById.get(q.positionId), cand: q, target };
@@ -626,8 +631,10 @@ async function pickTask(settings) {
   }
   const qualified = byStatus("qualified");
   const greetsLater = settings.mode === "auto" && aiOn;
-  const backlogFull = new Set(greetsLater ? positions.filter((p) => qualified.filter((x) => x.positionId === p.id && dmGate(x, { commentLine }) !== "no").length >= settings.search.maxBacklog).map((p) => p.id) : []);
-  const noFinding = new Set([...backlogFull, ...reached]);
+  const engagePending = (x) => !!(settings.like.enabled && likePick([x]) || commentLine && commentPick([x]));
+  const backlogOf = (p) => qualified.filter((x) => x.positionId === p.id && (reached.has(p.id) ? engagePending(x) : dmGate(x, { commentLine }) !== "no")).length;
+  const backlogFull = new Set(greetsLater ? positions.filter((p) => backlogOf(p) >= settings.search.maxBacklog).map((p) => p.id) : []);
+  const noFinding = new Set([...backlogFull, ...engage ? [] : reached]);
   const found = byStatus("found").filter((x) => posById.has(x.positionId) && !noFinding.has(x.positionId)).sort((a, b) => a.createdAt - b.createdAt);
   if (aiOn) {
     if (profileLeft > 0) {
@@ -667,7 +674,7 @@ async function pickTask(settings) {
     }
   }
   if (commentOn) {
-    const t = commentPick(all, { posIds: new Set(positions.filter((p) => !reached.has(p.id)).map((p) => p.id)) });
+    const t = commentPick(all, { posIds: allIds });
     if (t) return { kind: "comment", pageOp: true, pos: posById.get(t.positionId), cand: t };
   }
   if (messaging && replyLeft <= 0 && all.some((x) => x.status === "chatting" && x.replyDueAt && x.replyDueAt <= Date.now() && posById.has(x.positionId))) {
@@ -679,7 +686,15 @@ async function pickTask(settings) {
   }
   if (positions.length && positions.every((p) => reached.has(p.id))) {
     const n = byStatus("interested").filter((x) => posById.has(x.positionId)).length;
-    return { idle: `已经有 ${n} 人有意向，达到目标了，现在只回复已经在聊的人` };
+    if (!engage) return { idle: `已经有 ${n} 人有意向，达到目标了，现在只回复已经在聊的人` };
+    let why = "暂时没有要做的";
+    if (!workNow) why = `现在是下班时间，${settings.workHours.start} 以后继续`;
+    else if (searchLeft <= 0 && profileLeft <= 0) why = "今天搜索和看主页的次数都用完了，明天继续";
+    else if (searchLeft <= 0) why = `今天搜索次数已到上限（${settings.limits.searchPerDay}），明天继续`;
+    else if (profileLeft <= 0) why = `今天看主页的次数已到上限（${settings.limits.profilePerDay}），明天继续`;
+    else if (positions.every((p) => backlogFull.has(p.id))) why = `还有 ${settings.search.maxBacklog} 个人等着点赞评论，先处理完再找新的`;
+    else why = `关键词都在 ${settings.search.researchHours} 小时内搜过了，到时间再搜`;
+    return { idle: `已经有 ${n} 人有意向，达到目标了：不再打招呼，刷帖、点赞、评论照常。${why}` };
   }
   if (greetsLater && !messaging && (qualified.some((x) => posById.has(x.positionId) && !reached.has(x.positionId)) || all.some((x) => x.status === "chatting" && x.replyDueAt && posById.has(x.positionId)))) {
     return { idle: `现在是下班时间（${settings.workHours.start}–${settings.workHours.end} 以外），打招呼和回复等上班后自动继续` };
@@ -2464,7 +2479,7 @@ async function goalOf(settings) {
   const pos = settings.positions.find((p) => p.enabled);
   if (!pos || !pos.target) return { target: 0, interested: 0, reached: false };
   const interested = (await db.byIndex("candidates", "status", "interested")).filter((c) => c.positionId === pos.id).length;
-  return { target: pos.target, interested, reached: interested >= pos.target };
+  return { target: pos.target, interested, reached: interested >= pos.target, engage: engageOn(settings) };
 }
 async function statusSnapshot() {
   const [runner, settings, counters, counts, sync, pending, local, people] = await Promise.all([
